@@ -3,6 +3,7 @@
 import {
     Fragment,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -289,8 +290,16 @@ export default function DayEditor({
     // boxes typed into but not saved yet: a refresh from the server (someone
     // else logging for you, or you for them) leaves those alone
     const [dirty, setDirty] = useState<Set<string>>(() => new Set());
-    const markDirty = (key: string) =>
+    // bumped on every edit to a box, so a save that lands after newer typing
+    // doesn't mark that box clean
+    const editSeq = useRef(new Map<string, number>());
+    const markDirty = (key: string) => {
+        editSeq.current.set(key, (editSeq.current.get(key) ?? 0) + 1);
         setDirty(d => (d.has(key) ? d : new Set(d).add(key)));
+    };
+    // boxes also save a moment after you stop typing, not only when you leave
+    // them, so the rest of the party sees a set as it's entered
+    const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
     // fresh logs from the server flow into the boxes; switching who you're
     // logging for starts from that member's sets
     const [syncedFrom, setSyncedFrom] = useState({ initial, actingFor });
@@ -321,11 +330,25 @@ export default function DayEditor({
     const [swapId, setSwapId] = useState<string | null>(null);
     // exercises ticked to be made into a superset (or taken out of one)
     const [selected, setSelected] = useState<string[]>([]);
-    // The Party progress / Calculator block sticks under the header. Their
-    // dropdowns open in the flow while the block sits at its normal place, and
-    // float over the page once it's stuck to the top.
+    // The Logging for / Party progress / Calculator block sticks under the
+    // header. On a party day it folds into one bar once it's stuck, and the
+    // bar opens the whole block over the page. Without a party it's just the
+    // calculator, whose dropdown floats over the page while stuck.
     const stickyBlockRef = useRef<HTMLDivElement>(null);
     const [stuck, setStuck] = useState(false);
+    const [toolsOpen, setToolsOpen] = useState(false);
+    const partyTools = !!day.partyId && members.length > 1;
+    const compact = stuck && partyTools;
+    // the block's full height, so folding it leaves the same space behind
+    // and the exercises below don't jump
+    const fullHeight = useRef(0);
+    useLayoutEffect(() => {
+        const el = stickyBlockRef.current;
+        if (!el) return;
+        el.style.marginBottom = compact
+            ? `${Math.max(0, fullHeight.current - el.offsetHeight)}px`
+            : "";
+    }, [compact]);
     useEffect(() => {
         const STICK_TOP = 56; // top-14: just under the header
         let frame = 0;
@@ -333,7 +356,12 @@ export default function DayEditor({
             frame = 0;
             const el = stickyBlockRef.current;
             if (!el) return;
-            setStuck(el.getBoundingClientRect().top <= STICK_TOP + 0.5);
+            const isStuck = el.getBoundingClientRect().top <= STICK_TOP + 0.5;
+            if (!isStuck) {
+                fullHeight.current = el.offsetHeight;
+                setToolsOpen(false);
+            }
+            setStuck(isStuck);
         };
         const onScroll = () => {
             if (!frame) frame = requestAnimationFrame(check);
@@ -504,6 +532,7 @@ export default function DayEditor({
     }, [day.id, day.partyId, router]);
 
     const memberById = new Map(members.map(m => [m.user_id, m]));
+    const proposalCount = proposals.reduce((n, g) => n + g.items.length, 0);
 
     const myNote = (pdeId: string) =>
         notes.find(
@@ -534,17 +563,42 @@ export default function DayEditor({
         markDirty(`${pdeId}:${setNo}`);
         setValues(prev => new Map(prev).set(`${pdeId}:${setNo}`, next));
         if (save) persistCell(pdeId, setNo, next);
+        else queueSave(pdeId, setNo, next, false);
     }
+    /** Change one box. `autosave` saves it shortly after typing stops
+     *  ("time" when the reps box holds a duration). */
     function update(
         pdeId: string,
         setNo: number,
         f: "weight" | "reps" | "distance",
         raw: string,
+        autosave?: true | "time",
     ) {
         const key = `${pdeId}:${setNo}`;
+        const next = { ...cell(pdeId, setNo), [f]: raw };
         markDirty(key);
-        setValues(prev =>
-            new Map(prev).set(key, { ...cell(pdeId, setNo), [f]: raw }),
+        setValues(prev => new Map(prev).set(key, next));
+        if (autosave) queueSave(pdeId, setNo, next, autosave === "time");
+    }
+    function queueSave(pdeId: string, setNo: number, c: Cell, timed: boolean) {
+        const key = `${pdeId}:${setNo}`;
+        clearTimeout(saveTimers.current.get(key));
+        saveTimers.current.set(
+            key,
+            setTimeout(() => {
+                saveTimers.current.delete(key);
+                if (timed) {
+                    // a half-typed time ("1:") waits for the box to blur
+                    const reps = parseDuration(c.reps);
+                    if (c.reps !== "" && reps == null) return;
+                    saveSet(pdeId, setNo, {
+                        weight: c.weight === "" ? null : Number(c.weight),
+                        reps,
+                        distance: null,
+                        drops: dropsOf(c),
+                    });
+                } else persistCell(pdeId, setNo, c);
+            }, 900),
         );
     }
     /** Save one set, for me or for the member I'm logging for. Until the save
@@ -560,6 +614,10 @@ export default function DayEditor({
         },
     ) {
         const key = `${pdeId}:${setNo}`;
+        // this save covers whatever an autosave was waiting to send
+        clearTimeout(saveTimers.current.get(key));
+        saveTimers.current.delete(key);
+        const seq = editSeq.current.get(key);
         start(async () => {
             await logSet({
                 pdeId,
@@ -568,6 +626,8 @@ export default function DayEditor({
                 ...fields,
                 forUserId: actingForOther ? actingFor : undefined,
             });
+            // typed into again while saving: stays dirty for the next save
+            if (editSeq.current.get(key) !== seq) return;
             setDirty(d => {
                 const n = new Set(d);
                 n.delete(key);
@@ -885,118 +945,172 @@ export default function DayEditor({
 
             <div
                 ref={stickyBlockRef}
-                className='sticky top-14 z-10 flex flex-col gap-2 bg-bg pb-1 shadow-sm'>
-                {/* whose sets the boxes below show and save: on a party day one
-                    member can log for another */}
-                {day.partyId && members.length > 1 && (
-                    <div
-                        className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${
+                className='sticky top-14 z-10 bg-bg pb-1 shadow-sm'>
+                {/* folded: one bar for the whole block */}
+                {compact && (
+                    <button
+                        type='button'
+                        aria-expanded={toolsOpen}
+                        onClick={() => setToolsOpen(o => !o)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${
                             actingForOther
                                 ? "border-accent/60 bg-accent/10"
                                 : "border-border"
                         }`}>
-                        <span className='text-text-muted'>Logging for</span>
-                        {members.map(m => {
-                            const on = m.user_id === actingFor;
-                            return (
-                                <button
-                                    key={m.user_id}
-                                    type='button'
-                                    aria-pressed={on}
-                                    onClick={() => setActingFor(m.user_id)}
-                                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
-                                        on
-                                            ? "border-text font-medium text-text"
-                                            : "border-border text-text-muted hover:text-text"
-                                    }`}>
-                                    <span
-                                        className='inline-block h-2 w-2 rounded-full'
-                                        style={{ background: m.color }}
-                                    />
-                                    {m.user_id === currentUserId
-                                        ? "Me"
-                                        : m.display_name || "Member"}
-                                </button>
-                            );
-                        })}
-                        {actingForOther && (
-                            <span className='w-full text-text-muted'>
-                                Sets, reps, weights and targets you enter now
-                                are saved for{" "}
-                                {memberById.get(actingFor)?.display_name ||
-                                    "them"}
-                                .
+                        <span className='flex min-w-0 items-center gap-2'>
+                            <span
+                                className='inline-block h-2.5 w-2.5 shrink-0 rounded-full'
+                                style={{
+                                    background:
+                                        memberById.get(actingFor)?.color,
+                                }}
+                            />
+                            <span className='truncate'>
+                                <span className='text-text-muted'>
+                                    Logging for{" "}
+                                </span>
+                                <span className='font-medium'>
+                                    {actingForOther
+                                        ? memberById.get(actingFor)
+                                              ?.display_name || "Member"
+                                        : "Me"}
+                                </span>
                             </span>
-                        )}
-                    </div>
+                        </span>
+                        <span className='flex shrink-0 items-center gap-2 text-xs text-text-muted'>
+                            {proposalCount > 0 && (
+                                <span className='rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300'>
+                                    {proposalCount} change
+                                    {proposalCount === 1 ? "" : "s"}
+                                </span>
+                            )}
+                            Party tools {toolsOpen ? "▴" : "▾"}
+                        </span>
+                    </button>
                 )}
-                {/* party progress */}
-                {day.partyId && members.length > 1 && (
-                    <details className='relative rounded-xl border border-border bg-bg'>
-                        <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium'>
-                            <span>Party progress</span>
-                            <span className='text-xs text-text-muted'>
-                                {members.length} members ▾
-                            </span>
-                        </summary>
-                        {/* in the flow until the block sticks to the top, then
-                            it floats over the page instead of pushing the
-                            exercises down */}
+                {/* kept mounted while folded, so the calculator keeps what's
+                    in it */}
+                <div
+                    className={
+                        !compact
+                            ? "flex flex-col gap-2"
+                            : toolsOpen
+                              ? "absolute inset-x-0 top-full z-20 mt-1 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-bg p-2 shadow-lg"
+                              : "hidden"
+                    }>
+                    {/* whose sets the boxes below show and save: on a party day one
+                    member can log for another */}
+                    {partyTools && (
                         <div
-                            className={`flex flex-col gap-2 bg-bg p-3 ${
-                                stuck
-                                    ? "absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-border shadow-lg"
-                                    : "border-t border-border"
+                            className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${
+                                actingForOther
+                                    ? "border-accent/60 bg-accent/10"
+                                    : "border-border"
                             }`}>
+                            <span className='text-text-muted'>Logging for</span>
                             {members.map(m => {
-                                const t = memberDayTotals(m.user_id);
+                                const on = m.user_id === actingFor;
                                 return (
-                                    <div
+                                    <button
                                         key={m.user_id}
-                                        className='flex items-center justify-between text-sm'>
-                                        <span className='flex items-center gap-2'>
-                                            <span
-                                                className='inline-block h-2.5 w-2.5 rounded-full'
-                                                style={{ background: m.color }}
-                                            />
-                                            {m.display_name || "Member"}
-                                            {m.user_id === currentUserId && (
-                                                <span className='text-text-muted'>
-                                                    {" "}
-                                                    (you)
-                                                </span>
-                                            )}
-                                        </span>
-                                        <span className='text-xs text-text-muted'>
-                                            {t.exercisesLogged}/
-                                            {day.exercises.length} done · vol{" "}
-                                            <span className='text-text'>
-                                                {t.volume || "—"}
-                                            </span>
-                                            {t.timedVolume > 0 && (
-                                                <>
-                                                    {" "}
-                                                    · timed{" "}
-                                                    <span className='text-text'>
-                                                        {t.timedVolume}
-                                                    </span>
-                                                </>
-                                            )}
-                                        </span>
-                                    </div>
+                                        type='button'
+                                        aria-pressed={on}
+                                        onClick={() => {
+                                            setActingFor(m.user_id);
+                                            setToolsOpen(false);
+                                        }}
+                                        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
+                                            on
+                                                ? "border-text font-medium text-text"
+                                                : "border-border text-text-muted hover:text-text"
+                                        }`}>
+                                        <span
+                                            className='inline-block h-2 w-2 rounded-full'
+                                            style={{ background: m.color }}
+                                        />
+                                        {m.user_id === currentUserId
+                                            ? "Me"
+                                            : m.display_name || "Member"}
+                                    </button>
                                 );
                             })}
+                            {actingForOther && (
+                                <span className='w-full text-text-muted'>
+                                    Sets, reps, weights and targets you enter
+                                    now are saved for{" "}
+                                    {memberById.get(actingFor)?.display_name ||
+                                        "them"}
+                                    .
+                                </span>
+                            )}
                         </div>
-                    </details>
-                )}
-                {/* weight calculator */}
-                <PlateCalculator
-                    units={units}
-                    floating={stuck}
-                />
-                {/* changes other members proposed: last in the sticky block, so
-                    they stay in view under the calculator */}
-                {day.partyId && <PartyChangeProposals groups={proposals} />}
+                    )}
+                    {/* party progress */}
+                    {partyTools && (
+                        <details className='relative rounded-xl border border-border bg-bg'>
+                            <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium'>
+                                <span>Party progress</span>
+                                <span className='text-xs text-text-muted'>
+                                    {members.length} members ▾
+                                </span>
+                            </summary>
+                            {/* always in the flow: once stuck, the whole block
+                            already opens over the page */}
+                            <div className='flex flex-col gap-2 border-t border-border bg-bg p-3'>
+                                {members.map(m => {
+                                    const t = memberDayTotals(m.user_id);
+                                    return (
+                                        <div
+                                            key={m.user_id}
+                                            className='flex items-center justify-between text-sm'>
+                                            <span className='flex items-center gap-2'>
+                                                <span
+                                                    className='inline-block h-2.5 w-2.5 rounded-full'
+                                                    style={{
+                                                        background: m.color,
+                                                    }}
+                                                />
+                                                {m.display_name || "Member"}
+                                                {m.user_id ===
+                                                    currentUserId && (
+                                                    <span className='text-text-muted'>
+                                                        {" "}
+                                                        (you)
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span className='text-xs text-text-muted'>
+                                                {t.exercisesLogged}/
+                                                {day.exercises.length} done ·
+                                                vol{" "}
+                                                <span className='text-text'>
+                                                    {t.volume || "—"}
+                                                </span>
+                                                {t.timedVolume > 0 && (
+                                                    <>
+                                                        {" "}
+                                                        · timed{" "}
+                                                        <span className='text-text'>
+                                                            {t.timedVolume}
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </details>
+                    )}
+                    {/* weight calculator */}
+                    <PlateCalculator
+                        units={units}
+                        floating={stuck && !partyTools}
+                    />
+                    {/* changes other members proposed: last in the sticky block;
+                    once it's folded the bar counts them */}
+                    {day.partyId && <PartyChangeProposals groups={proposals} />}
+                </div>
             </div>
 
             {/* exercises */}
@@ -1961,6 +2075,10 @@ export default function DayEditor({
                                                                     "weight",
                                                                     e.target
                                                                         .value,
+                                                                    mode ===
+                                                                        "time"
+                                                                        ? "time"
+                                                                        : true,
                                                                 )
                                                             }
                                                             onBlur={() =>
@@ -1992,6 +2110,7 @@ export default function DayEditor({
                                                                     "distance",
                                                                     e.target
                                                                         .value,
+                                                                    true,
                                                                 )
                                                             }
                                                             onBlur={() =>
@@ -2036,6 +2155,10 @@ export default function DayEditor({
                                                                     "reps",
                                                                     e.target
                                                                         .value,
+                                                                    mode ===
+                                                                        "time"
+                                                                        ? "time"
+                                                                        : true,
                                                                 )
                                                             }
                                                             onBlur={() =>
