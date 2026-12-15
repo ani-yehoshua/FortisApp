@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirm your email — Just Lift</title>
+</head>
+
+<body
+    style="margin:0;padding:0;background-color:#0a0c09;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#f2f6ee;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                    style="max-width:480px;background-color:#121510;border:1px solid #252b20;border-radius:20px;padding:32px;">
+                    <tr>
+                        <td style="padding-bottom:4px">
+                            <p
+                                style="margin:0;font-size:22px;font-weight:800;letter-spacing:-0.04em;line-height:1;color:#f2f6ee;">
+                                Just<span style="color:#a3e635;">Lift</span>
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding-bottom:24px">
+                            <p
+                                style="margin:0;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#98a28e;">
+                                Confirm your email
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding-bottom:16px">
+                            <h1 style="margin:0;font-size:22px;font-weight:600;line-height:1.3;color:#f2f6ee;">
+                                One tap and you're in
+                            </h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding-bottom:28px">
+                            <p style="margin:0;font-size:15px;line-height:1.6;color:#d4dccb;">
+                                Confirm this email to finish setting up your account, then start planning your training.
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td align="center" style="padding-bottom:28px">
+                            <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup"
+                                style="display:inline-block;padding:14px 28px;background-color:#a3e635;color:#0c0f06;text-decoration:none;font-size:15px;font-weight:700;border-radius:9999px;">
+                                Confirm my email
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding-bottom:24px">
+                            <p style="margin:0;font-size:13px;line-height:1.5;color:#98a28e;">
+                                If the button doesn't work, paste this into your browser:
+                            </p>
+                            <p style="margin:8px 0 0;font-size:13px;line-height:1.5;word-break:break-all;">
+                                <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup"
+                                    style="color:#bef264;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash
+                                    }}&type=signup</a>
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="border-top:1px solid #252b20;padding-top:16px">
+                            <p style="margin:0;font-size:12px;line-height:1.5;color:#98a28e;">
+                                This link expires shortly and can only be used once. If you didn't sign up for
+                                Just Lift, you can safely ignore this email.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+                <p style="margin:16px 0 0;font-size:12px;color:#98a28e;">© 2026 Just Lift</p>
+            </td>
+        </tr>
+    </table>
+</body>
+
+</html>
