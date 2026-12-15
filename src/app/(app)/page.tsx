@@ -76,7 +76,7 @@ export default async function CalendarPage({
                     <p className='text-xs font-medium uppercase tracking-wide text-text-muted'>
                         {dates.includes(todayISO) ? "This week" : "Week of"}
                     </p>
-                    <h1 className='text-2xl font-bold'>
+                    <h1 className='text-xl font-bold'>
                         {formatRange(dates[0], dates[6])}
                     </h1>
                     {sessionCount > 0 && (
