@@ -30,7 +30,7 @@ export default async function AppLayout({
             <header className='sticky top-0 z-10 flex items-center justify-between bg-bg/80 px-4 py-3 backdrop-blur-xl'>
                 <Link
                     href='/'
-                    className='text-lg'>
+                    className='text-2xl leading-8'>
                     <Wordmark />
                 </Link>
                 <div className='flex items-center gap-2'>
