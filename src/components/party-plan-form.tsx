@@ -25,7 +25,7 @@ export function PartyPlanForm({
         <form
             ref={formRef}
             action={createPartyDay}
-            className='rounded-xl border border-border p-4'>
+            className='rounded-xl border border-border p-4 bg-card'>
             <span className='text-sm font-medium'>Plan a shared day</span>
             <input
                 type='hidden'

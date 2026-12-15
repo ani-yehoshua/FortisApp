@@ -6,7 +6,12 @@ import {
     requestExercise,
     setExerciseArchived,
 } from "@/app/actions";
-import { CATEGORY_LABEL, CATEGORY_ORDER, muscleList } from "@/lib/labels";
+import {
+    CATEGORY_DOT,
+    CATEGORY_LABEL,
+    CATEGORY_ORDER,
+    muscleList,
+} from "@/lib/labels";
 import { ExerciseDetailBody } from "@/components/exercise-detail";
 import { FavoriteHeart } from "@/components/favorite-heart";
 import { ExercisePrefForm } from "@/components/exercise-pref-form";
@@ -101,28 +106,49 @@ export default async function ExercisesPage() {
         grouped.set(e.category, arr);
     }
 
+    const categories = [...CATEGORY_ORDER]
+        .filter(c => grouped.has(c))
+        .sort((a, b) => CATEGORY_LABEL[a].localeCompare(CATEGORY_LABEL[b]));
+
     // one exercise row, shared by Favorites and the full list
     const renderExercise = (e: Ex, label: string | null) => (
         <li
             key={e.id}
             data-exercise-name={e.name}
-            data-equipment={e.equipment ?? "none"}
-            className='rounded-lg border border-border'>
+            data-equipment={e.equipment ?? "none"}>
             <details className='group'>
-                <summary className='flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm'>
-                    <span>{label ?? e.name}</span>
-                    <span className='flex items-center gap-2'>
-                        <span className='text-xs text-text-muted group-open:hidden'>
+                {/* a row that reads as tappable: name over muscles, a
+                    chevron that turns when it opens */}
+                <summary className='flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface group-open:bg-surface'>
+                    <span className='min-w-0 flex-1'>
+                        <span className='block text-sm font-medium'>
+                            {label ?? e.name}
+                        </span>
+                        <span className='block truncate text-xs text-text-muted'>
                             {muscleList(e.primary_muscles)}
                         </span>
-                        <FavoriteHeart
-                            exerciseId={e.id}
-                            initial={favoriteIds.has(e.id)}
-                            className='p-1'
-                        />
+                    </span>
+                    <FavoriteHeart
+                        exerciseId={e.id}
+                        initial={favoriteIds.has(e.id)}
+                        className='p-1'
+                    />
+                    <span
+                        aria-hidden
+                        className='grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-text-muted transition-transform group-open:rotate-90 group-hover:text-text'>
+                        <svg
+                            viewBox='0 0 16 16'
+                            className='h-3.5 w-3.5'
+                            fill='none'
+                            stroke='currentColor'
+                            strokeWidth='2'
+                            strokeLinecap='round'
+                            strokeLinejoin='round'>
+                            <path d='M6 3.5L10.5 8 6 12.5' />
+                        </svg>
                     </span>
                 </summary>
-                <div className='border-t border-border px-3 py-3'>
+                <div className='mx-1 mb-2 mt-1 animate-drop-in rounded-xl border border-border px-3 py-3'>
                     <ExerciseDetailBody ex={e} />
                     {(() => {
                         const tested = oneRms.filter(
@@ -233,11 +259,11 @@ export default async function ExercisesPage() {
     return (
         <div className='flex flex-col gap-2'>
             <SavePillHost />
-            <h1 className='text-lg font-semibold'>Exercises</h1>
+            <h1 className='text-2xl font-bold'>Exercises</h1>
 
             {admin ? (
                 <>
-                    <details className='rounded-xl border border-border p-3'>
+                    <details className='rounded-xl border border-border p-3 bg-card'>
                         <summary className='cursor-pointer text-sm font-medium'>
                             Add an exercise to the catalog
                         </summary>
@@ -247,7 +273,7 @@ export default async function ExercisesPage() {
                     </details>
 
                     {(requests ?? []).length > 0 && (
-                        <div className='rounded-xl border border-border p-3'>
+                        <div className='rounded-xl border border-border p-3 bg-card'>
                             <div className='text-sm font-medium'>
                                 Requests ({requests!.length})
                             </div>
@@ -300,7 +326,7 @@ export default async function ExercisesPage() {
                     )}
                 </>
             ) : (
-                <details className='rounded-xl border border-border p-3'>
+                <details className='rounded-xl border border-border p-3 bg-card'>
                     <summary className='cursor-pointer text-sm font-medium'>
                         Request an exercise
                     </summary>
@@ -335,13 +361,13 @@ export default async function ExercisesPage() {
             {admin && (
                 <a
                     href='/admin/splits'
-                    className='rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-surface'>
+                    className='rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-surface bg-card'>
                     Edit split presets →
                 </a>
             )}
 
             {admin && archived.length > 0 && (
-                <details className='rounded-xl border border-border p-3'>
+                <details className='rounded-xl border border-border p-3 bg-card'>
                     <summary className='cursor-pointer text-sm font-medium'>
                         Archived ({archived.length})
                     </summary>
@@ -393,72 +419,64 @@ export default async function ExercisesPage() {
                 </details>
             )}
 
-            {/* your hearted exercises, with their own search and filters */}
-            <details
-                open={favorites.length > 0}
-                className='rounded-xl border border-rose-400/40'>
-                <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-semibold'>
-                    <span className='flex items-center gap-2'>
-                        <span
-                            aria-hidden
-                            className='text-rose-500'>
-                            ♥
-                        </span>
-                        Favorites
-                    </span>
-                    <span className='text-xs font-normal text-text-muted'>
-                        {favorites.length} ▾
-                    </span>
-                </summary>
-                <div className='border-t border-border p-2'>
-                    {favorites.length === 0 ? (
-                        <p className='px-1 py-2 text-sm text-text-muted'>
-                            Tap the heart on an exercise, here or on a session,
-                            to keep it here.
-                        </p>
-                    ) : (
-                        <ExerciseSearch>
-                            <div data-exercise-group>
-                                <ul className='flex flex-col gap-1'>
-                                    <GroupedExerciseList
-                                        items={favorites}
-                                        renderItem={renderExercise}
-                                    />
-                                </ul>
-                            </div>
-                        </ExerciseSearch>
-                    )}
-                </div>
-            </details>
-
-            <h2 className='mt-2 text-sm font-semibold text-text-muted'>
-                All exercises
-            </h2>
-            <ExerciseSearch>
-                {[...CATEGORY_ORDER]
-                    .filter(c => grouped.has(c))
-                    .sort((a, b) =>
-                        CATEGORY_LABEL[a].localeCompare(CATEGORY_LABEL[b]),
-                    )
-                    .map(c => (
-                        <details
-                            key={c}
-                            data-exercise-group
-                            className='rounded-xl border border-border'>
-                            <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-semibold'>
-                                {CATEGORY_LABEL[c]}
-                                <span className='text-xs font-normal text-text-muted'>
-                                    {grouped.get(c)!.length} ▾
-                                </span>
-                            </summary>
-                            <ul className='flex flex-col gap-1 border-t border-border p-2'>
-                                <GroupedExerciseList
-                                    items={grouped.get(c)!}
-                                    renderItem={renderExercise}
-                                />
-                            </ul>
-                        </details>
-                    ))}
+            {/* one search over everything; Favorites is a chip of its own */}
+            <ExerciseSearch
+                groups={[
+                    ...(favorites.length
+                        ? [
+                              {
+                                  id: "favorites",
+                                  label: "Favorites",
+                                  count: favorites.length,
+                              },
+                          ]
+                        : []),
+                    ...categories.map(c => ({
+                        id: c,
+                        label: CATEGORY_LABEL[c],
+                        count: grouped.get(c)!.length,
+                        dot: CATEGORY_DOT[c],
+                    })),
+                ]}>
+                {favorites.length > 0 && (
+                    <section
+                        data-exercise-group
+                        data-group-id='favorites'
+                        hidden>
+                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
+                            <span className='text-rose-500'>♥</span>
+                            Favorites
+                        </h2>
+                        <ul className='stagger flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
+                            <GroupedExerciseList
+                                items={favorites}
+                                renderItem={renderExercise}
+                            />
+                        </ul>
+                    </section>
+                )}
+                {categories.map(c => (
+                    <section
+                        key={c}
+                        data-exercise-group
+                        data-group-id={c}>
+                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
+                            <span
+                                className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[c]}`}
+                            />
+                            {CATEGORY_LABEL[c]}
+                            <span className='font-normal normal-case tracking-normal'>
+                                {grouped.get(c)!.length}
+                            </span>
+                        </h2>
+                        <ul className='flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
+                            <GroupedExerciseList
+                                items={grouped.get(c)!}
+                                renderItem={renderExercise}
+                            />
+                        </ul>
+                    </section>
+                ))}
             </ExerciseSearch>
         </div>
     );

@@ -6,6 +6,7 @@ import {
     updateDisplayName,
 } from "@/app/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PalettePicker } from "@/components/palette-picker";
 import { TimezoneField } from "@/components/timezone-field";
 import { EmailField } from "@/components/email-field";
 import { ReplayTourButton } from "@/components/app-tour";
@@ -86,6 +87,11 @@ export default async function AccountPage() {
             <section className={field}>
                 <span className={label}>Theme</span>
                 <ThemeToggle />
+            </section>
+
+            <section className={field}>
+                <span className={label}>Color scheme</span>
+                <PalettePicker />
             </section>
 
             <section className={field}>

@@ -49,7 +49,7 @@ export function PlateCalculator({
         Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, "");
 
     return (
-        <details className='relative rounded-xl border border-border bg-bg shadow-sm'>
+        <details className='relative rounded-xl border border-border bg-card shadow-sm'>
             <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm'>
                 <span className='font-medium'>Plate calculator</span>
                 <span className='text-xs text-text-muted'>
@@ -58,7 +58,7 @@ export function PlateCalculator({
             </summary>
 
             <div
-                className={`flex flex-col gap-3 bg-bg p-3 ${
+                className={`flex flex-col gap-3 bg-card p-3 ${
                     floating
                         ? "absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-border shadow-lg"
                         : "border-t border-border"

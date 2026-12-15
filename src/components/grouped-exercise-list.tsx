@@ -75,20 +75,23 @@ export function GroupedExerciseList<T extends VariantItem>({
                         data-variant-group>
                         <details
                             open={open}
-                            className='rounded-lg border border-border'>
-                            <summary className='flex cursor-pointer list-none items-center justify-between px-2 py-2 text-sm'>
+                            className='rounded-lg'>
+                            <summary className='flex cursor-pointer list-none items-center justify-between rounded-lg px-2.5 py-2 text-sm hover:bg-surface'>
                                 <span>{entry.group}</span>
-                                <span className='text-xs text-text-muted'>
-                                    {entry.items.length} variations ▾
+                                <span className='flex items-center gap-1.5 text-xs text-text-muted'>
+                                    <span className='rounded-full bg-surface-2 px-1.5 py-0.5 tabular-nums'>
+                                        {entry.items.length}
+                                    </span>
+                                    <span className='chev'>▾</span>
                                 </span>
                             </summary>
-                            <div className='flex flex-col gap-1 border-t border-border p-1'>
+                            <div className='ml-3 flex flex-col gap-1 border-l-2 border-border pl-1'>
                                 {gripSections(entry.items).map(sec => (
                                     <div
                                         key={sec.id}
                                         data-grip-section>
                                         {sec.label && (
-                                            <div className='px-2 pt-1 text-xs font-medium text-text-muted'>
+                                            <div className='px-2 pt-1 text-[11px] font-medium uppercase tracking-wide text-text-muted'>
                                                 {sec.label}
                                             </div>
                                         )}

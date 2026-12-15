@@ -103,7 +103,7 @@ export function TimeDialModal({
             className='fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center'
             onClick={onClose}>
             <div
-                className='w-full max-w-xs rounded-2xl border border-border bg-bg p-5 shadow-xl'
+                className='w-full max-w-xs rounded-2xl border border-border bg-card p-5 shadow-xl'
                 onClick={e => e.stopPropagation()}>
                 <h2 className='text-center text-sm font-semibold'>
                     Set target

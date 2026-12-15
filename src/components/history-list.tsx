@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SearchInput } from "@/components/search-input";
+import { FilterMenu } from "@/components/filter-menu";
 import {
     addDays,
     dayOfMonth,
     dowShort,
     formatLong,
-    formatRangeNumeric,
+    formatRange,
 } from "@/lib/date";
 import { formatSet } from "@/lib/format-set";
 import {
@@ -32,6 +34,8 @@ export type HistoryDay = {
     exercisesDone: number;
     top: string | null;
     exercises: {
+        /** the planned_day_exercise row, so a link can open on its card */
+        pdeId: string;
         name: string;
         muscles: string[];
         sets: { weight: number; reps: number }[];
@@ -71,7 +75,7 @@ function exportDays(days: HistoryDay[], format: "csv" | "json") {
     if (format === "json") {
         downloadText(
             JSON.stringify(sorted, null, 2),
-            `gymplanner-history-${range}.json`,
+            `justlift-history-${range}.json`,
             "application/json",
         );
         return;
@@ -107,7 +111,7 @@ function exportDays(days: HistoryDay[], format: "csv" | "json") {
     }
     downloadText(
         rows.map(r => r.map(csvCell).join(",")).join("\n"),
-        `gymplanner-history-${range}.csv`,
+        `justlift-history-${range}.csv`,
         "text/csv",
     );
 }
@@ -120,7 +124,8 @@ export function HistoryList({
     const [selected, setSelected] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
-    const [muscle, setMuscle] = useState("");
+    const [muscles, setMuscles] = useState<string[]>([]);
+    const [year, setYear] = useState<string | null>(null);
     const allDays = weeks.flatMap(w => w.days);
     const byId = new Map(allDays.map(d => [d.id, d]));
     // oldest day first, left-to-right
@@ -138,7 +143,7 @@ export function HistoryList({
         ),
     ].sort((a, b) => muscleLabel(a).localeCompare(muscleLabel(b)));
 
-    const searching = query.trim() !== "" || muscle !== "";
+    const searching = query.trim() !== "" || muscles.length > 0;
     // exercise -> its sessions (newest first), filtered by name and/or muscle
     const results = (() => {
         if (!searching) return [];
@@ -156,7 +161,11 @@ export function HistoryList({
         for (const d of weeks.flatMap(w => w.days)) {
             for (const ex of d.exercises) {
                 if (q && !ex.name.toLowerCase().includes(q)) continue;
-                if (muscle && !ex.muscles.includes(muscle)) continue;
+                if (
+                    muscles.length &&
+                    !muscles.some(m => ex.muscles.includes(m))
+                )
+                    continue;
                 const g = byName.get(ex.name) ?? {
                     muscles: ex.muscles,
                     sessions: [],
@@ -237,24 +246,23 @@ export function HistoryList({
         w: { start: string; days: HistoryDay[] },
         first: boolean,
     ) => (
-        <details
+        <div
             key={w.start}
-            open={first}
             className={first ? "" : "border-t border-border"}>
-            <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm'>
-                <span className='flex items-center gap-1.5 font-medium'>
-                    {formatRangeNumeric(w.start, addDays(w.start, 6))}
+            <div className='flex items-center justify-between px-3 pb-1 pt-3 text-text-muted'>
+                <span className='flex items-center gap-1.5 text-sm font-semibold text-text'>
+                    {formatRange(w.start, addDays(w.start, 6))}
                     {w.days.some(d => d.isDeload) && (
                         <span className='rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-300'>
                             Deload
                         </span>
                     )}
                 </span>
-                <span className='text-xs text-text-muted'>
-                    {w.days.length} day{w.days.length === 1 ? "" : "s"} ▾
+                <span className='text-xs'>
+                    {w.days.length} day{w.days.length === 1 ? "" : "s"}
                 </span>
-            </summary>
-            <ul className='flex flex-col gap-1 border-t border-border p-2'>
+            </div>
+            <ul className='flex flex-col gap-0.5 px-2 pb-2'>
                 {w.days.map(d => (
                     <li
                         key={d.id}
@@ -269,11 +277,11 @@ export function HistoryList({
                         <Link
                             href={`/day/${d.id}`}
                             className='flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface'>
-                            <span className='w-9 shrink-0 text-center'>
-                                <span className='block text-[10px] uppercase text-text-muted'>
+                            <span className='w-11 shrink-0 text-center'>
+                                <span className='block text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
                                     {dowShort(d.date)}
                                 </span>
-                                <span className='block font-semibold leading-none'>
+                                <span className='block text-xl font-bold leading-tight'>
                                     {dayOfMonth(d.date)}
                                 </span>
                             </span>
@@ -322,79 +330,75 @@ export function HistoryList({
                     </li>
                 ))}
             </ul>
-        </details>
+        </div>
     );
+
+    const shownYear = groups.find(g => g.year === year) ?? groups[0];
 
     return (
         <>
             <div className='mb-2 flex flex-col gap-2'>
-                <input
+                <SearchInput
                     value={query}
-                    onChange={e => setQuery(e.target.value)}
-                    placeholder="Search exercises you've done…"
-                    className='w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-text-muted'
+                    onChange={setQuery}
+                    placeholder="Search exercises you've done"
                 />
-                {allMuscles.length > 0 && (
-                    <div className='flex gap-1.5 overflow-x-auto pb-0.5'>
-                        {allMuscles.map(m => (
+                <div className='flex items-center gap-2'>
+                    {allMuscles.length > 0 && (
+                        <FilterMenu
+                            options={allMuscles.map(m => ({
+                                id: m,
+                                label: muscleLabel(m),
+                            }))}
+                            selected={muscles}
+                            onChange={setMuscles}
+                            anyLabel='Any muscle'
+                            noun='muscles'
+                        />
+                    )}
+                    <details className='group relative ml-auto'>
+                        <summary className='flex w-fit cursor-pointer list-none items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-text-muted hover:text-text'>
+                            Export
+                            <span className='transition-transform group-open:rotate-180'>
+                                ▾
+                            </span>
+                        </summary>
+                        <div className='absolute right-0 z-10 mt-1 w-56 rounded-xl border border-border bg-card p-1 text-xs shadow-lg'>
+                            <div className='px-2 py-1 text-[10px] uppercase tracking-wide text-text-muted'>
+                                Selected ({selected.length})
+                            </div>
                             <button
-                                key={m}
-                                onClick={() =>
-                                    setMuscle(cur => (cur === m ? "" : m))
-                                }
-                                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs ${
-                                    muscle === m
-                                        ? "border-text bg-text text-bg"
-                                        : "border-border text-text-muted hover:text-text"
-                                }`}>
-                                {muscleLabel(m)}
+                                disabled={selected.length === 0}
+                                onClick={() => exportDays(chosen, "csv")}
+                                className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent'>
+                                as CSV
                             </button>
-                        ))}
-                    </div>
-                )}
+                            <button
+                                disabled={selected.length === 0}
+                                onClick={() => exportDays(chosen, "json")}
+                                className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent'>
+                                as JSON
+                            </button>
+                            <div className='mt-1 border-t border-border px-2 pt-1.5 text-[10px] uppercase tracking-wide text-text-muted'>
+                                All history ({allDays.length})
+                            </div>
+                            <button
+                                onClick={() => exportDays(allDays, "csv")}
+                                className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2'>
+                                as CSV
+                            </button>
+                            <button
+                                onClick={() => exportDays(allDays, "json")}
+                                className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2'>
+                                as JSON
+                            </button>
+                        </div>
+                    </details>
+                </div>
             </div>
 
-            <details className='group relative mb-2'>
-                <summary className='flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs text-text-muted hover:text-text'>
-                    Export
-                    <span className='transition-transform group-open:rotate-180'>
-                        ▾
-                    </span>
-                </summary>
-                <div className='absolute z-10 mt-1 w-56 rounded-lg border border-border bg-bg p-1 text-xs shadow-lg'>
-                    <div className='px-2 py-1 text-[10px] uppercase tracking-wide text-text-muted'>
-                        Selected ({selected.length})
-                    </div>
-                    <button
-                        disabled={selected.length === 0}
-                        onClick={() => exportDays(chosen, "csv")}
-                        className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent'>
-                        as CSV
-                    </button>
-                    <button
-                        disabled={selected.length === 0}
-                        onClick={() => exportDays(chosen, "json")}
-                        className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent'>
-                        as JSON
-                    </button>
-                    <div className='mt-1 border-t border-border px-2 pt-1.5 text-[10px] uppercase tracking-wide text-text-muted'>
-                        All history ({allDays.length})
-                    </div>
-                    <button
-                        onClick={() => exportDays(allDays, "csv")}
-                        className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2'>
-                        as CSV
-                    </button>
-                    <button
-                        onClick={() => exportDays(allDays, "json")}
-                        className='block w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2'>
-                        as JSON
-                    </button>
-                </div>
-            </details>
-
             {searching && (
-                <div className='max-h-[28rem] overflow-y-auto rounded-xl border border-border'>
+                <div className='max-h-[28rem] overflow-y-auto rounded-xl border border-border bg-card'>
                     {results.length === 0 ? (
                         <p className='p-3 text-sm text-text-muted'>
                             No matching exercises.
@@ -419,7 +423,7 @@ export function HistoryList({
                                     {g.sessions.map(({ day, ex }) => (
                                         <li key={day.id}>
                                             <Link
-                                                href={`/day/${day.id}`}
+                                                href={`/day/${day.id}?ex=${ex.pdeId}`}
                                                 className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-surface'>
                                                 <span className='w-24 shrink-0 text-text-muted'>
                                                     {formatLong(day.date)}
@@ -454,69 +458,49 @@ export function HistoryList({
                 </div>
             )}
 
+            {/* a year at a time: tabs, not another level of dropdown */}
+            {!searching && groups.length > 1 && (
+                <div className='no-scrollbar mb-2 flex gap-1.5 overflow-x-auto'>
+                    {groups.map(g => (
+                        <button
+                            key={g.year}
+                            type='button'
+                            onClick={() => setYear(g.year)}
+                            className={`shrink-0 rounded-full border px-3 py-1 text-xs ${
+                                g.year === shownYear?.year
+                                    ? "border-primary bg-primary font-medium text-primary-fg"
+                                    : "border-border text-text-muted hover:text-text"
+                            }`}>
+                            {g.year}
+                        </button>
+                    ))}
+                </div>
+            )}
             <div
-                className={`max-h-96 overflow-y-auto overflow-x-hidden rounded-xl border border-border ${
+                className={`max-h-[28rem] overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card ${
                     searching ? "hidden" : ""
                 }`}>
-                {groups.map((y, yi) => (
+                {shownYear?.months.map((m, mi) => (
                     <details
-                        key={y.year}
-                        open={yi === 0}
-                        className={yi > 0 ? "border-t border-border" : ""}>
-                        <summary className='flex cursor-pointer list-none items-center justify-between bg-surface/60 px-3 py-2 text-sm font-semibold'>
-                            {y.year}
-                            <span className='text-xs font-normal text-text-muted'>
+                        key={m.key}
+                        open={mi === 0}
+                        className={mi > 0 ? "border-t border-border" : ""}>
+                        <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-semibold hover:bg-surface'>
+                            {m.label}
+                            <span className='flex items-center gap-1.5 text-xs font-normal text-text-muted'>
                                 {(() => {
-                                    const weekCount = y.months.reduce(
-                                        (n, m) => n + m.weeks.length,
+                                    const dayCount = m.weeks.reduce(
+                                        (k, w) => k + w.days.length,
                                         0,
                                     );
-                                    const dayCount = y.months.reduce(
-                                        (n, m) =>
-                                            n +
-                                            m.weeks.reduce(
-                                                (k, w) => k + w.days.length,
-                                                0,
-                                            ),
-                                        0,
-                                    );
-                                    return `${weekCount} ${weekCount === 1 ? "week" : "weeks"} · ${dayCount} ${dayCount === 1 ? "day" : "days"}`;
-                                })()}{" "}
-                                ▾
+                                    return `${dayCount} ${dayCount === 1 ? "session" : "sessions"}`;
+                                })()}
+                                <span className='chev'>▾</span>
                             </span>
                         </summary>
-                        {y.months.map((m, mi) => (
-                            <details
-                                key={m.key}
-                                open={yi === 0 && mi === 0}
-                                className='border-t border-border'>
-                                <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium'>
-                                    {m.label}
-                                    <span className='text-xs font-normal text-text-muted'>
-                                        {(() => {
-                                            const dayCount = m.weeks.reduce(
-                                                (k, w) => k + w.days.length,
-                                                0,
-                                            );
-                                            return `${m.weeks.length} ${m.weeks.length === 1 ? "week" : "weeks"} · ${dayCount} ${dayCount === 1 ? "day" : "days"}`;
-                                        })()}{" "}
-                                        ▾
-                                    </span>
-                                </summary>
-                                <div className='border-t border-border pl-2'>
-                                    {m.weeks.map((w, wi) => (
-                                        <div key={w.start}>
-                                            {renderWeek(
-                                                w,
-                                                yi === 0 &&
-                                                    mi === 0 &&
-                                                    wi === 0,
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            </details>
-                        ))}
+                        <div className='animate-drop-in'>
+                            {m.weeks.map((w, wi) => renderWeek(w, wi === 0))}
+                        </div>
                     </details>
                 ))}
             </div>
@@ -554,7 +538,7 @@ export function HistoryList({
                     className='fixed inset-0 z-50 flex touch-none items-end justify-center overscroll-contain bg-black/50 p-2 sm:items-center'
                     onClick={() => setOpen(false)}>
                     <div
-                        className='flex max-h-[85vh] w-full max-w-3xl touch-auto flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-bg'
+                        className='flex max-h-[85vh] w-full max-w-3xl touch-auto flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-card'
                         onClick={e => e.stopPropagation()}>
                         <div className='flex items-center justify-between border-b border-border px-4 py-3'>
                             <span className='text-sm font-semibold'>
@@ -614,9 +598,11 @@ export function HistoryList({
                                             <li
                                                 key={i}
                                                 className='rounded-lg border border-border p-2 text-xs'>
-                                                <div className='font-medium'>
+                                                <Link
+                                                    href={`/day/${d.id}?ex=${ex.pdeId}`}
+                                                    className='font-medium hover:underline'>
                                                     {ex.name}
-                                                </div>
+                                                </Link>
                                                 <div className='mt-1 flex flex-col gap-0.5 text-text-muted'>
                                                     {ex.sets.map((s, si) => (
                                                         <div key={si}>

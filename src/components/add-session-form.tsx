@@ -42,7 +42,7 @@ export function AddSessionForm({
                     }
                     formRef.current?.requestSubmit();
                 }}
-                className='w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-text-muted'>
+                className='w-full rounded-xl border border-dashed border-border bg-transparent px-3 py-2 text-sm text-text-muted hover:border-primary hover:text-text'>
                 <option
                     value=''
                     disabled>

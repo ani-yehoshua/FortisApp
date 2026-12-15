@@ -7,7 +7,9 @@ import { ProgramEndPrompt } from "@/components/program-end-prompt";
 import { SavePillHost } from "@/components/save-pill";
 import { StopProgramButton } from "@/components/stop-program-button";
 import { isAdmin } from "@/lib/admin";
-import { formatShort } from "@/lib/date";
+import { dayDiff, formatShort } from "@/lib/date";
+import { ProgressRing } from "@/components/progress-ring";
+import { EmptyState, PlanArt } from "@/components/illustrations";
 import { getUserToday } from "@/lib/user-today";
 
 const EXERCISE_FIELDS =
@@ -53,36 +55,56 @@ export default async function ProgramsPage() {
     return (
         <div className='flex flex-col gap-4'>
             <SavePillHost />
-            <h1 className='text-lg font-semibold'>Programs</h1>
-            <p className='-mt-2 text-xs text-text-muted'>
-                Ready-made plans. Pick one, choose a start date, and every
-                training day is added to your calendar for you.
-            </p>
+            <div>
+                <h1 className='text-2xl font-bold'>Programs</h1>
+                <p className='mt-1 text-sm text-text-muted'>
+                    Pick a plan and a start date; every training day lands on
+                    your calendar.
+                </p>
+            </div>
 
             <ProgramEndPrompt
                 userId={user.id}
                 todayISO={todayISO}
             />
 
-            {active && run && (
-                <section className='flex items-start justify-between gap-3 rounded-xl border border-border p-4'>
-                    <div>
-                        <div className='text-xs text-text-muted'>
-                            You&apos;re following
-                        </div>
-                        <Link
-                            href={`/programs/${active.id}`}
-                            className='font-semibold hover:underline'>
-                            {active.name}
-                        </Link>
-                        <div className='text-xs text-text-muted'>
-                            {formatShort(run.start_date)} –{" "}
-                            {formatShort(run.end_date)}
-                        </div>
-                    </div>
-                    <StopProgramButton label='Stop program' />
-                </section>
-            )}
+            {active &&
+                run &&
+                (() => {
+                    // how far through the run today is, by calendar days
+                    const total = Math.max(
+                        1,
+                        dayDiff(run.start_date, run.end_date) + 1,
+                    );
+                    const done = Math.min(
+                        total,
+                        Math.max(0, dayDiff(run.start_date, todayISO) + 1),
+                    );
+                    return (
+                        <section className='relative flex animate-rise items-center gap-4 overflow-hidden rounded-2xl bg-primary/15 p-4 ring-1 ring-primary/40'>
+                            <ProgressRing
+                                value={done / total}
+                                size={56}>
+                                {Math.round((done / total) * 100)}%
+                            </ProgressRing>
+                            <div className='min-w-0 flex-1'>
+                                <div className='text-[11px] font-semibold uppercase tracking-wide text-accent'>
+                                    Following
+                                </div>
+                                <Link
+                                    href={`/programs/${active.id}`}
+                                    className='block truncate font-semibold hover:underline'>
+                                    {active.name}
+                                </Link>
+                                <div className='text-xs text-text-muted'>
+                                    {formatShort(run.start_date)} –{" "}
+                                    {formatShort(run.end_date)}
+                                </div>
+                            </div>
+                            <StopProgramButton label='Stop' />
+                        </section>
+                    );
+                })()}
 
             {admin && (
                 <ProgramEditor
@@ -94,12 +116,15 @@ export default async function ProgramsPage() {
             )}
 
             {all.length === 0 ? (
-                <p className='text-sm text-text-muted'>
-                    No programs yet.
-                    {admin && " Use “Manage programs” above to build one."}
-                </p>
+                <EmptyState
+                    art={<PlanArt />}
+                    title='No programs yet'>
+                    {admin
+                        ? "Use “Manage programs” above to build one."
+                        : "Check back soon."}
+                </EmptyState>
             ) : (
-                <section className='flex flex-col gap-2'>
+                <section className='stagger flex flex-col gap-3'>
                     {all.map(p => (
                         <ProgramCard
                             key={p.id}

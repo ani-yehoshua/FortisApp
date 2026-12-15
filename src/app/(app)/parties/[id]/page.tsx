@@ -207,45 +207,49 @@ export default async function PartyPage({
                     <h2 className='mb-2 text-sm font-semibold text-text-muted'>
                         Upcoming shared days
                     </h2>
-                    <ul className='flex flex-col gap-1'>
-                        {days!.map(d => (
-                            <li key={d.id}>
-                                <Link
-                                    href={`/day/${d.id}`}
-                                    className='flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface'>
-                                    <span className='flex items-center gap-2'>
-                                        {formatLong(d.date)}
-                                        {/* a program's day: the Program pill and
-                                            where it falls, like the Calendar */}
-                                        {d.programs && d.program_day_number ? (
-                                            <>
-                                                <span
-                                                    className={`rounded-md border px-2 py-0.5 text-xs ${PROGRAM_STYLE}`}>
-                                                    Program
-                                                </span>
-                                                <span className='text-xs text-text-muted'>
-                                                    Day {d.program_day_number}
-                                                    {d.label && ` - ${d.label}`}
-                                                </span>
-                                            </>
-                                        ) : (
-                                            <span
-                                                className={`rounded-md border px-2 py-0.5 text-xs ${CATEGORY_STYLE[dayType(d.category)]}`}>
-                                                {
-                                                    CATEGORY_LABEL[
-                                                        dayType(d.category)
-                                                    ]
-                                                }
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span className='text-xs text-text-muted'>
-                                        {d.planned_day_exercises.length}{" "}
-                                        exercises
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
+                    {/* columns: date · type · program day · count, so each
+                        row's pieces line up under the ones above */}
+                    <ul className='flex flex-col overflow-hidden rounded-2xl border border-border bg-card'>
+                        {days!.map((d, i) => {
+                            const isProgramDay =
+                                !!d.programs && !!d.program_day_number;
+                            return (
+                                <li
+                                    key={d.id}
+                                    className={
+                                        i > 0 ? "border-t border-border" : ""
+                                    }>
+                                    <Link
+                                        href={`/day/${d.id}`}
+                                        className='grid grid-cols-[6.25rem_5.5rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-sm hover:bg-surface'>
+                                        <span className='font-medium tabular-nums'>
+                                            {formatLong(d.date)}
+                                        </span>
+                                        <span
+                                            className={`justify-self-start truncate rounded-full border px-2 py-0.5 text-xs ${
+                                                isProgramDay
+                                                    ? PROGRAM_STYLE
+                                                    : CATEGORY_STYLE[
+                                                          dayType(d.category)
+                                                      ]
+                                            }`}>
+                                            {isProgramDay
+                                                ? "Program"
+                                                : CATEGORY_LABEL[
+                                                      dayType(d.category)
+                                                  ]}
+                                        </span>
+                                        <span className='truncate text-xs text-text-muted'>
+                                            {isProgramDay &&
+                                                `Day ${d.program_day_number}${d.label ? ` · ${d.label}` : ""}`}
+                                        </span>
+                                        <span className='text-right text-xs tabular-nums text-text-muted'>
+                                            {d.planned_day_exercises.length} ex
+                                        </span>
+                                    </Link>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             )}

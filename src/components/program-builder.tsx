@@ -435,7 +435,7 @@ export function ProgramBuilder({
                     return (
                         <div
                             key={d.key}
-                            className='rounded-xl border border-border'>
+                            className='rounded-xl border border-border bg-card'>
                             <div className='flex items-center gap-2 border-b border-border px-3 py-2'>
                                 <span className='shrink-0 text-xs text-text-muted'>
                                     {di + 1}
@@ -555,7 +555,7 @@ export function ProgramBuilder({
                                                     return (
                                                         <li
                                                             key={e.key}
-                                                            className='rounded-xl border border-border bg-bg p-3'>
+                                                            className='rounded-xl border border-border bg-card p-3'>
                                                             <div className='flex items-start justify-between gap-2'>
                                                                 <div className='flex min-w-0 items-start gap-2.5'>
                                                                     <input
@@ -940,7 +940,7 @@ export function ProgramBuilder({
                                     </ul>
 
                                     {open ? (
-                                        <div className='rounded-xl border border-border p-3'>
+                                        <div className='rounded-xl border border-border p-3 bg-card'>
                                             <div className='flex items-center justify-between'>
                                                 <span className='text-sm font-medium'>
                                                     Add exercise
@@ -1121,7 +1121,7 @@ export function ProgramBuilder({
             <div
                 className='pointer-events-none sticky z-[9] flex'
                 style={{
-                    bottom: "calc(4.5rem + env(safe-area-inset-bottom))",
+                    bottom: "calc(5.5rem + env(safe-area-inset-bottom))",
                 }}>
                 <button
                     type='button'

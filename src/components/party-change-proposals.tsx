@@ -59,7 +59,7 @@ export function PartyChangeProposals({
         // sticky block that mustn't take over the screen)
         <section
             aria-label='Changes proposed by your party'
-            className='flex max-h-[40vh] flex-col gap-3 overflow-y-auto rounded-xl border border-amber-400/60 bg-bg p-3'>
+            className='flex max-h-[40vh] flex-col gap-3 overflow-y-auto rounded-xl border border-amber-400/60 bg-card p-3'>
             {live.map(g => (
                 <div
                     key={g.key}
@@ -110,7 +110,7 @@ export function PartyChangeProposals({
                             </span>
                         )}
                     </div>
-                    <ul className='flex flex-col divide-y divide-border rounded-lg border border-border bg-bg'>
+                    <ul className='flex flex-col divide-y divide-border rounded-lg border border-border bg-card'>
                         {g.items.map(it => (
                             <li
                                 key={it.id}

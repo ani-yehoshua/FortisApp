@@ -82,8 +82,7 @@ export const CATEGORY_STYLE: Record<Enums<'muscle_category'>, string> = {
 
 // The "Program" pill on a day loaded from a program — its own color, distinct
 // from every session type above. Used on both the Calendar and the day page.
-export const PROGRAM_STYLE =
-    'bg-lime-500/15 text-lime-700 dark:text-lime-300 border-lime-500/30';
+export const PROGRAM_STYLE = 'bg-primary/15 text-accent border-primary/40';
 
 // solid dot colors matching CATEGORY_STYLE's color family — for small
 // indicators (nav badges) where the tinted/bordered chip look doesn't fit
@@ -103,6 +102,25 @@ export const CATEGORY_DOT: Record<Enums<'muscle_category'>, string> = {
     custom: 'bg-white ring-1 ring-black/15 dark:ring-white/25',
     one_rm: 'bg-zinc-900 dark:bg-white',
     rest: 'bg-text-muted',
+};
+
+// the same colours as a card's left edge (calendar sessions)
+export const CATEGORY_BORDER: Record<Enums<'muscle_category'>, string> = {
+    push: 'border-rose-500',
+    pull: 'border-sky-500',
+    legs: 'border-amber-500',
+    upper: 'border-violet-500',
+    lower: 'border-emerald-500',
+    full_body: 'border-indigo-500',
+    chest: 'border-rose-500',
+    back: 'border-sky-500',
+    shoulders: 'border-cyan-500',
+    arms: 'border-fuchsia-500',
+    core: 'border-orange-500',
+    cardio: 'border-teal-500',
+    custom: 'border-zinc-300 dark:border-zinc-500',
+    one_rm: 'border-zinc-900 dark:border-white',
+    rest: 'border-border',
 };
 
 // Every exercise now carries one of these 7 body-part categories — push/pull/

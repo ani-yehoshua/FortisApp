@@ -91,13 +91,13 @@ export function ProgramEditor({
     catalog: BuilderExercise[];
 }) {
     return (
-        <details className='rounded-xl border border-border p-3'>
+        <details className='rounded-xl border border-border p-3 bg-card'>
             <summary className='cursor-pointer text-sm font-medium'>
                 Manage programs
             </summary>
 
             <div className='mt-3 flex flex-col gap-3'>
-                <div className='rounded-xl border border-border p-3'>
+                <div className='rounded-xl border border-border p-3 bg-card'>
                     <span className='mb-3 block text-sm font-medium'>
                         New program
                     </span>
@@ -109,7 +109,7 @@ export function ProgramEditor({
                         {programs.map(p => (
                             <li
                                 key={p.id}
-                                className='rounded-xl border border-border'>
+                                className='rounded-xl border border-border bg-card'>
                                 <details>
                                     <summary className='flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm'>
                                         <span className='font-medium'>

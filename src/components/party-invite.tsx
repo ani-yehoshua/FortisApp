@@ -28,7 +28,7 @@ export function PartyInvite({
     async function share() {
         const url = joinUrl();
         const data = {
-            title: `Join ${partyName} on GymPlanner`,
+            title: `Join ${partyName} on Just Lift`,
             text: `Join my training party "${partyName}" — code ${code}`,
             url,
         };
@@ -46,7 +46,7 @@ export function PartyInvite({
     }
 
     return (
-        <div className='rounded-xl border border-border p-4'>
+        <div className='rounded-xl border border-border p-4 bg-card'>
             <div className='text-xs uppercase text-text-muted'>Invite code</div>
             <div className='mt-1 font-mono text-2xl tracking-widest'>
                 {code}

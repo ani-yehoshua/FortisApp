@@ -121,7 +121,7 @@ export function MeasurementsPanel({
                         ))}
                     </div>
 
-                    <div className='max-h-96 overflow-y-auto overflow-x-hidden rounded-xl border border-border'>
+                    <div className='max-h-96 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-card'>
                         <ul className='flex flex-col divide-y divide-border'>
                             {rows.map(r => (
                                 <li

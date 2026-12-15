@@ -36,18 +36,32 @@ export function SlideProgramDay({
         });
     };
 
+    // not missed: just a quiet line, the session card says the rest
+    if (behind <= 0) {
+        return (
+            <div className='flex items-center justify-between gap-2 px-1 text-xs text-text-muted'>
+                <span>Skipping this day?</span>
+                <button
+                    type='button'
+                    disabled={pending}
+                    onClick={() => slide(1, "a day later")}
+                    className='rounded-full px-2.5 py-1 font-medium text-text hover:bg-surface disabled:opacity-50'>
+                    {pending ? "Moving…" : "Push back a day →"}
+                </button>
+                {error && (
+                    <span className='text-rose-600 dark:text-rose-300'>
+                        {error}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
     return (
-        <div
-            className={`flex flex-col gap-2 rounded-lg border-2 px-3 py-2.5 ${
-                behind > 0
-                    ? "border-accent/60 bg-accent/10"
-                    : "border-dashed border-border"
-            }`}>
+        <div className='flex animate-rise flex-col gap-2 rounded-2xl bg-primary/15 px-4 py-3 ring-1 ring-primary/40'>
             <p className='text-sm'>
                 <span className='font-semibold'>
-                    {behind > 0
-                        ? `Day ${dayNumber} was missed.`
-                        : "Skipping this day?"}
+                    Day {dayNumber} was missed.
                 </span>{" "}
                 <span className='text-text-muted'>
                     Slide it and the rest of this week later; the weeks after
@@ -55,20 +69,18 @@ export function SlideProgramDay({
                 </span>
             </p>
             <div className='flex flex-wrap gap-2'>
-                {behind > 0 && (
-                    <button
-                        type='button'
-                        disabled={pending}
-                        onClick={() => slide(behind, "to today")}
-                        className='rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50'>
-                        Move to today
-                    </button>
-                )}
+                <button
+                    type='button'
+                    disabled={pending}
+                    onClick={() => slide(behind, "to today")}
+                    className='rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-fg disabled:opacity-50'>
+                    Move to today
+                </button>
                 <button
                     type='button'
                     disabled={pending}
                     onClick={() => slide(1, "a day later")}
-                    className='rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface disabled:opacity-50'>
+                    className='rounded-full border border-border bg-card px-4 py-1.5 text-sm hover:bg-surface disabled:opacity-50'>
                     {pending ? "Moving…" : "Push back a day"}
                 </button>
             </div>

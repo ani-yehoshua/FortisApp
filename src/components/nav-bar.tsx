@@ -99,32 +99,42 @@ export function NavBar() {
 
     return (
         <nav
-            className='fixed inset-x-0 bottom-0 z-10 mx-auto grid w-full max-w-2xl grid-cols-5 border-t border-border bg-bg/95 backdrop-blur'
-            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-            {tabs.map(({ href, label, Icon, active, badge }) => (
-                <Link
-                    key={label}
-                    href={href}
-                    // The nav bar sits in view the whole time, so Next's viewport
-                    // prefetch would cache each tab's data as soon as a day loads —
-                    // long before you actually switch tabs, making things like this
-                    // day's "Set default" writes look like they never landed on the
-                    // Exercises tab. Always fetch fresh on tap instead.
-                    prefetch={false}
-                    className={`relative flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-medium ${
-                        active ? "text-text" : "text-text-muted hover:text-text"
-                    } ${badge ? "text-accent" : ""}`}>
-                    <span className='relative'>
-                        <Icon className='h-5 w-5' />
-                        {badge && (
-                            <span
-                                className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ${dotClass}`}
-                            />
-                        )}
-                    </span>
-                    {label}
-                </Link>
-            ))}
+            className='fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-2xl px-3'
+            style={{
+                paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+            }}>
+            <div className='grid grid-cols-5 gap-1 rounded-2xl border border-border bg-card/85 p-1.5 shadow-lg shadow-black/5 backdrop-blur-xl dark:shadow-black/40'>
+                {tabs.map(({ href, label, Icon, active, badge }) => (
+                    <Link
+                        key={label}
+                        href={href}
+                        // The nav bar sits in view the whole time, so Next's viewport
+                        // prefetch would cache each tab's data as soon as a day loads —
+                        // long before you actually switch tabs, making things like this
+                        // day's "Set default" writes look like they never landed on the
+                        // Exercises tab. Always fetch fresh on tap instead.
+                        prefetch={false}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] font-medium transition-colors ${
+                            active
+                                ? "bg-primary/15 text-text"
+                                : "text-text-muted hover:text-text"
+                        } ${badge ? "text-accent" : ""}`}>
+                        <span
+                            // re-mounts when the tab turns on, so it pops once
+                            key={active ? "on" : "off"}
+                            className={`relative ${active ? "animate-pop text-accent" : ""}`}>
+                            <Icon className='h-5 w-5' />
+                            {badge && (
+                                <span
+                                    className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ${dotClass}`}
+                                />
+                            )}
+                        </span>
+                        {label}
+                    </Link>
+                ))}
+            </div>
         </nav>
     );
 }

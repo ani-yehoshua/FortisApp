@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { logBodyweight } from "@/app/actions";
-import { isoDateInTz, startOfWeek } from "@/lib/date";
+import { BodyweightForm } from "@/components/bodyweight-form";
+import {
+    dayDiff,
+    formatLong,
+    formatShort,
+    isoDateInTz,
+    startOfWeek,
+} from "@/lib/date";
 import { getUserToday, getUserTimezone } from "@/lib/user-today";
 import { HistoryList, type HistoryDay } from "@/components/history-list";
 import {
@@ -102,7 +108,45 @@ export default async function ProgressPage() {
 
     // Year > month > week grouping, same collapse shape as HistoryList, so
     // long bodyweight history doesn't just dump a giant flat list.
-    const BW_MONTHS = [
+    // bodyweight: newest first from the query; the chart reads oldest → newest
+    const bwList = bw ?? [];
+    const bwChart = [...bwList.slice(0, 60)].reverse();
+    const bwLatest = bwList[0];
+    // change over about a month: against the newest entry at least 28 days older
+    const bwMonthAgo = bwLatest
+        ? bwList.find(b => dayDiff(b.date, bwLatest.date) >= 28)
+        : undefined;
+    const bwDelta =
+        bwLatest && bwMonthAgo
+            ? Math.round((bwLatest.weight - bwMonthAgo.weight) * 10) / 10
+            : null;
+    const chartPath = (() => {
+        if (bwChart.length < 2) return null;
+        const W = 300;
+        const H = 80;
+        const lo = Math.min(...bwChart.map(b => b.weight));
+        const hi = Math.max(...bwChart.map(b => b.weight));
+        const span = hi - lo || 1;
+        const pts = bwChart.map((b, i) => [
+            (i / (bwChart.length - 1)) * W,
+            H - 8 - ((b.weight - lo) / span) * (H - 16),
+        ]);
+        const line = pts
+            .map(
+                ([x, y], i) =>
+                    `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`,
+            )
+            .join(" ");
+        return {
+            line,
+            area: `${line} L${W},${H} L0,${H} Z`,
+            last: pts[pts.length - 1],
+            lo,
+            hi,
+        };
+    })();
+    // the list, with a heading wherever the month changes
+    const MONTH_NAMES = [
         "January",
         "February",
         "March",
@@ -116,34 +160,6 @@ export default async function ProgressPage() {
         "November",
         "December",
     ];
-    type BwEntry = { date: string; weight: number };
-    const bwWeeks: { start: string; entries: BwEntry[] }[] = [];
-    for (const b of bw ?? []) {
-        const ws = startOfWeek(b.date);
-        const bucket = bwWeeks.find(w => w.start === ws);
-        if (bucket) bucket.entries.push(b);
-        else bwWeeks.push({ start: ws, entries: [b] });
-    }
-    const bwGroups: {
-        year: string;
-        months: { key: string; label: string; weeks: typeof bwWeeks }[];
-    }[] = [];
-    for (const w of bwWeeks) {
-        const year = w.start.slice(0, 4);
-        const key = w.start.slice(0, 7);
-        let y = bwGroups.find(g => g.year === year);
-        if (!y) bwGroups.push((y = { year, months: [] }));
-        let m = y.months.find(x => x.key === key);
-        if (!m)
-            y.months.push(
-                (m = {
-                    key,
-                    label: BW_MONTHS[Number(key.slice(5)) - 1],
-                    weeks: [],
-                }),
-            );
-        m.weeks.push(w);
-    }
 
     const history: HistoryDay[] = (pastDays ?? [])
         .map(d => {
@@ -183,6 +199,7 @@ export default async function ProgressPage() {
                     topName = pde.exercises?.name ?? "";
                 }
                 exercises.push({
+                    pdeId: pde.id,
                     name: pde.exercises?.name ?? "?",
                     muscles: pde.exercises?.primary_muscles ?? [],
                     sets: done.map(l => ({
@@ -229,167 +246,161 @@ export default async function ProgressPage() {
     for (const w of weeks) w.days.sort((a, b) => a.date.localeCompare(b.date));
 
     const bodyweight = (
-        <div>
-            <div>
-                <form
-                    action={logBodyweight}
-                    className='flex flex-wrap gap-2'>
-                    <input
-                        type='date'
-                        name='date'
-                        defaultValue={todayISO}
-                        className='rounded-lg border border-border bg-surface px-3 py-2 text-sm'
-                    />
-                    <input
-                        type='number'
-                        step='0.1'
-                        name='weight'
-                        required
-                        placeholder={`Weight (${u})`}
-                        className='w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm'
-                    />
-                    <button className='rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg'>
-                        Log
-                    </button>
-                </form>
+        <div className='flex flex-col gap-4'>
+            <BodyweightForm
+                units={units}
+                todayISO={todayISO}
+            />
 
-                {(bw ?? []).length > 0 && (
-                    <>
-                        <p className='mt-4 text-xs text-text-muted'>
-                            Latest{" "}
-                            <span className='font-medium text-text'>
-                                {bw![0].weight} {u}
-                            </span>{" "}
-                            · {bw![0].date.slice(5)}
-                        </p>
-
-                        <div className='mt-2 max-h-96 overflow-y-auto overflow-x-hidden rounded-xl border border-border'>
-                            {bwGroups.map((y, yi) => (
-                                <details
-                                    key={y.year}
-                                    open={yi === 0}
-                                    className={
-                                        yi > 0 ? "border-t border-border" : ""
-                                    }>
-                                    <summary className='flex cursor-pointer list-none items-center justify-between bg-surface/60 px-3 py-2 text-sm font-semibold'>
-                                        {y.year}
-                                        <span className='text-xs font-normal text-text-muted'>
-                                            {y.months.reduce(
-                                                (n, m) =>
-                                                    n +
-                                                    m.weeks.reduce(
-                                                        (k, w) =>
-                                                            k +
-                                                            w.entries.length,
-                                                        0,
-                                                    ),
-                                                0,
-                                            )}{" "}
-                                            logs ▾
-                                        </span>
-                                    </summary>
-                                    {y.months.map((m, mi) => (
-                                        <details
-                                            key={m.key}
-                                            open={yi === 0 && mi === 0}
-                                            className='border-t border-border'>
-                                            <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium'>
-                                                {m.label}
-                                                <span className='text-xs font-normal text-text-muted'>
-                                                    {m.weeks.reduce(
-                                                        (k, w) =>
-                                                            k +
-                                                            w.entries.length,
-                                                        0,
-                                                    )}{" "}
-                                                    logs ▾
-                                                </span>
-                                            </summary>
-                                            <div className='border-t border-border pl-2'>
-                                                {m.weeks.map((w, wi) => (
-                                                    <details
-                                                        key={w.start}
-                                                        open={
-                                                            yi === 0 &&
-                                                            mi === 0 &&
-                                                            wi === 0
-                                                        }
-                                                        className={
-                                                            wi > 0
-                                                                ? "border-t border-border"
-                                                                : ""
-                                                        }>
-                                                        <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm'>
-                                                            <span className='font-medium'>
-                                                                Week of{" "}
-                                                                {w.start.slice(
-                                                                    5,
-                                                                )}
-                                                            </span>
-                                                            <span className='text-xs text-text-muted'>
-                                                                {
-                                                                    w.entries
-                                                                        .length
-                                                                }{" "}
-                                                                {w.entries
-                                                                    .length ===
-                                                                1
-                                                                    ? "log"
-                                                                    : "logs"}{" "}
-                                                                ▾
-                                                            </span>
-                                                        </summary>
-                                                        <ul className='flex flex-col gap-1 border-t border-border p-2'>
-                                                            {w.entries.map(
-                                                                b => (
-                                                                    <li
-                                                                        key={
-                                                                            b.date
-                                                                        }
-                                                                        className='flex items-center gap-3 text-xs'>
-                                                                        <span className='w-20 text-text-muted'>
-                                                                            {b.date.slice(
-                                                                                5,
-                                                                            )}
-                                                                        </span>
-                                                                        <span className='flex-1'>
-                                                                            <span
-                                                                                className='inline-block h-2 rounded bg-emerald-500/60'
-                                                                                style={{
-                                                                                    width: `${
-                                                                                        bwMax ===
-                                                                                        bwMin
-                                                                                            ? 100
-                                                                                            : 20 +
-                                                                                              (70 *
-                                                                                                  (b.weight -
-                                                                                                      bwMin)) /
-                                                                                                  (bwMax -
-                                                                                                      bwMin)
-                                                                                    }%`,
-                                                                                }}
-                                                                            />
-                                                                        </span>
-                                                                        <span className='w-12 text-right text-text-muted'>
-                                                                            {
-                                                                                b.weight
-                                                                            }
-                                                                        </span>
-                                                                    </li>
-                                                                ),
-                                                            )}
-                                                        </ul>
-                                                    </details>
-                                                ))}
-                                            </div>
-                                        </details>
-                                    ))}
-                                </details>
-                            ))}
+            {bwLatest && (
+                <>
+                    {/* the numbers that matter, then the trend */}
+                    <div className='grid grid-cols-3 gap-2'>
+                        <div className='rounded-xl bg-surface px-3 py-2.5'>
+                            <div className='text-[10px] font-semibold uppercase tracking-wide text-text-muted'>
+                                Latest
+                            </div>
+                            <div className='text-lg font-bold tabular-nums'>
+                                {bwLatest.weight}
+                                <span className='ml-0.5 text-xs font-normal text-text-muted'>
+                                    {u}
+                                </span>
+                            </div>
+                            <div className='text-[11px] text-text-muted'>
+                                {formatShort(bwLatest.date)}
+                            </div>
                         </div>
-                    </>
-                )}
-            </div>
+                        <div className='rounded-xl bg-surface px-3 py-2.5'>
+                            <div className='text-[10px] font-semibold uppercase tracking-wide text-text-muted'>
+                                30 days
+                            </div>
+                            <div
+                                className={`text-lg font-bold tabular-nums ${
+                                    bwDelta == null || bwDelta === 0
+                                        ? ""
+                                        : bwDelta > 0
+                                          ? "text-sky-600 dark:text-sky-400"
+                                          : "text-amber-600 dark:text-amber-400"
+                                }`}>
+                                {bwDelta == null
+                                    ? "—"
+                                    : `${bwDelta > 0 ? "+" : ""}${bwDelta}`}
+                            </div>
+                            <div className='text-[11px] text-text-muted'>
+                                change
+                            </div>
+                        </div>
+                        <div className='rounded-xl bg-surface px-3 py-2.5'>
+                            <div className='text-[10px] font-semibold uppercase tracking-wide text-text-muted'>
+                                Range
+                            </div>
+                            <div className='text-lg font-bold tabular-nums'>
+                                {bwMin}–{bwMax}
+                            </div>
+                            <div className='text-[11px] text-text-muted'>
+                                {bwList.length}{" "}
+                                {bwList.length === 1 ? "entry" : "entries"}
+                            </div>
+                        </div>
+                    </div>
+
+                    {chartPath && (
+                        <svg
+                            viewBox='0 0 300 80'
+                            preserveAspectRatio='none'
+                            className='h-24 w-full overflow-visible'
+                            aria-label={`Bodyweight trend over the last ${bwChart.length} entries`}>
+                            <defs>
+                                <linearGradient
+                                    id='bw-fill'
+                                    x1='0'
+                                    y1='0'
+                                    x2='0'
+                                    y2='1'>
+                                    <stop
+                                        offset='0%'
+                                        stopColor='var(--primary)'
+                                        stopOpacity='0.35'
+                                    />
+                                    <stop
+                                        offset='100%'
+                                        stopColor='var(--primary)'
+                                        stopOpacity='0'
+                                    />
+                                </linearGradient>
+                            </defs>
+                            <path
+                                d={chartPath.area}
+                                fill='url(#bw-fill)'
+                            />
+                            <path
+                                d={chartPath.line}
+                                fill='none'
+                                stroke='var(--primary)'
+                                strokeWidth='2.5'
+                                strokeLinejoin='round'
+                                strokeLinecap='round'
+                                vectorEffect='non-scaling-stroke'
+                            />
+                            <circle
+                                cx={chartPath.last[0]}
+                                cy={chartPath.last[1]}
+                                r='4'
+                                fill='var(--primary)'
+                                stroke='var(--card)'
+                                strokeWidth='2'
+                                vectorEffect='non-scaling-stroke'
+                            />
+                        </svg>
+                    )}
+
+                    <ul className='max-h-80 overflow-y-auto rounded-xl border border-border'>
+                        {bwList.map((b, i) => {
+                            const prev = bwList[i + 1];
+                            const delta = prev
+                                ? Math.round((b.weight - prev.weight) * 10) / 10
+                                : 0;
+                            const month = b.date.slice(0, 7);
+                            const newMonth =
+                                i === 0 ||
+                                bwList[i - 1].date.slice(0, 7) !== month;
+                            return (
+                                <li key={b.date}>
+                                    {newMonth && (
+                                        <div className='sticky top-0 bg-card/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted backdrop-blur'>
+                                            {
+                                                MONTH_NAMES[
+                                                    Number(month.slice(5)) - 1
+                                                ]
+                                            }{" "}
+                                            {month.slice(0, 4)}
+                                        </div>
+                                    )}
+                                    <div className='flex items-center gap-3 border-t border-border px-3 py-2 text-sm'>
+                                        <span className='flex-1'>
+                                            {formatLong(b.date)}
+                                        </span>
+                                        {delta !== 0 && (
+                                            <span
+                                                className={`text-xs tabular-nums ${
+                                                    delta > 0
+                                                        ? "text-sky-600 dark:text-sky-400"
+                                                        : "text-amber-600 dark:text-amber-400"
+                                                }`}>
+                                                {delta > 0 ? "▲" : "▼"}{" "}
+                                                {Math.abs(delta)}
+                                            </span>
+                                        )}
+                                        <span className='w-16 text-right font-semibold tabular-nums'>
+                                            {b.weight}
+                                        </span>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </>
+            )}
         </div>
     );
 

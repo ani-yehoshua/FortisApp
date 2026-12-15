@@ -7,6 +7,7 @@ import { epley1rm, round5 } from "@/lib/one-rm";
 import type { OneRmEntry } from "@/lib/one-rm-history";
 import { unitLabel, type Unit } from "@/lib/units";
 import type { Enums } from "@/lib/supabase/database.types";
+import { SearchInput } from "@/components/search-input";
 
 export type StrengthRow = {
     exerciseId: string;
@@ -250,7 +251,7 @@ export function StrengthWidgets({
     const pill = (active: boolean) =>
         `rounded-full px-3 py-1 text-xs font-medium transition-colors ${
             active
-                ? "bg-text text-bg"
+                ? "bg-primary font-medium text-primary-fg"
                 : "text-text-muted hover:bg-surface-2 hover:text-text"
         }`;
 
@@ -259,7 +260,7 @@ export function StrengthWidgets({
             <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
                 <h2 className='text-sm font-medium'>Lifts</h2>
                 {view !== "big3" && (
-                    <div className='flex gap-1 rounded-full border border-border p-0.5'>
+                    <div className='flex gap-1 rounded-full border border-border bg-card p-0.5'>
                         {RANGES.map(r => (
                             <button
                                 key={r.id}
@@ -272,7 +273,7 @@ export function StrengthWidgets({
                 )}
             </div>
 
-            <div className='mb-3 flex gap-1 overflow-x-auto rounded-full border border-border p-0.5'>
+            <div className='mb-3 flex gap-1 overflow-x-auto rounded-full border border-border bg-card p-0.5'>
                 {VIEWS.map(v => (
                     <button
                         key={v.id}
@@ -284,13 +285,11 @@ export function StrengthWidgets({
             </div>
 
             {aggs.length > 0 && view !== "big3" && (
-                <input
-                    type='search'
+                <SearchInput
                     value={query}
-                    onChange={e => setQuery(e.target.value)}
-                    placeholder='Search your lifts…'
-                    aria-label='Search your lifts'
-                    className='mb-3 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-text-muted'
+                    onChange={setQuery}
+                    placeholder='Search your lifts'
+                    className='mb-3'
                 />
             )}
 

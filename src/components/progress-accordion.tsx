@@ -56,7 +56,7 @@ export function ProgressAccordion({
                 return (
                     <section
                         key={s.id}
-                        className='rounded-xl border border-border'>
+                        className='rounded-xl border border-border bg-card'>
                         <h2>
                             <button
                                 type='button'

@@ -28,51 +28,71 @@ export function ProgramCard({ program }: { program: ProgramSummary }) {
     );
     const training = days.filter(d => !d.is_rest);
     const rest = days.length - training.length;
-    const preview = training
-        .slice(0, 4)
-        .map(d => d.name)
-        .join(" · ");
-    const more = training.length - 4;
     const difficulty = parseDifficulty(program.difficulty);
 
     return (
         <Link
             href={`/programs/${program.id}`}
-            className='flex flex-col gap-2 rounded-xl border border-border p-4 hover:bg-surface'>
-            <div className='flex items-start justify-between gap-2'>
-                <span className='font-medium'>{program.name}</span>
-                <span className='flex shrink-0 items-center gap-1.5'>
-                    {difficulty && (
-                        <span
-                            className={`rounded-md border px-1.5 py-0.5 text-xs ${DIFFICULTY_STYLE[difficulty]}`}>
-                            {DIFFICULTY_LABEL[difficulty]}
-                        </span>
-                    )}
-                    <span className='rounded-md border border-border px-1.5 py-0.5 text-xs text-text-muted'>
+            className='group relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 hover:border-primary/60 hover:shadow-lg hover:shadow-black/5'>
+            <div className='flex items-start justify-between gap-3'>
+                <div className='min-w-0'>
+                    <h3 className='font-semibold leading-snug'>
+                        {program.name}
+                    </h3>
+                    <p className='mt-0.5 text-xs text-text-muted'>
                         {durationLabel(
                             program.duration_unit,
                             program.duration_count,
                         )}
+                        {training.length > 0 && (
+                            <>
+                                {" · "}
+                                {training.length} training{" "}
+                                {training.length === 1 ? "day" : "days"}
+                                {rest > 0 && ` + ${rest} rest`}
+                            </>
+                        )}
+                    </p>
+                </div>
+                <span className='flex shrink-0 items-center gap-2'>
+                    {difficulty && (
+                        <span
+                            className={`rounded-full border px-2 py-0.5 text-[11px] ${DIFFICULTY_STYLE[difficulty]}`}>
+                            {DIFFICULTY_LABEL[difficulty]}
+                        </span>
+                    )}
+                    <span
+                        aria-hidden
+                        className='text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text'>
+                        →
                     </span>
                 </span>
             </div>
+
+            {/* the cycle at a glance: a bar per day, lit for training */}
+            {days.length > 0 ? (
+                <div
+                    className='flex gap-1'
+                    aria-label={`${training.length} training and ${rest} rest days`}>
+                    {days.map(d => (
+                        <span
+                            key={d.id}
+                            title={d.is_rest ? "Rest" : d.name}
+                            className={`h-2 min-w-0 flex-1 rounded-full ${
+                                d.is_rest ? "bg-surface-2" : "bg-primary"
+                            }`}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <p className='text-xs text-text-muted'>No days yet</p>
+            )}
+
             {program.description && (
                 <p className='line-clamp-2 text-sm text-text-muted'>
                     {program.description}
                 </p>
             )}
-            <p className='text-xs text-text-muted'>
-                {training.length === 0 ? (
-                    "No days yet"
-                ) : (
-                    <>
-                        <span className='text-text'>{training.length}</span>{" "}
-                        training {training.length === 1 ? "day" : "days"}
-                        {rest > 0 && ` · ${rest} rest`} · {preview}
-                        {more > 0 && ` · +${more} more`}
-                    </>
-                )}
-            </p>
         </Link>
     );
 }

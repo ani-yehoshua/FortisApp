@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { NoShakeUndo } from "@/components/no-shake-undo";
+import { PALETTE_SCRIPT } from "@/lib/palette";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -15,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-    title: "GymPlanner",
+    title: "Just Lift",
     description: "Plan your training, log every set, lift with your crew.",
 };
 
@@ -33,6 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             lang='en'
             suppressHydrationWarning
             className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
+            </head>
             <body className='flex min-h-full flex-col bg-bg font-sans text-text'>
                 <ThemeProvider>{children}</ThemeProvider>
                 <NoShakeUndo />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WeekTabs } from "@/components/week-tabs";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { startProgram } from "@/app/actions";
@@ -165,7 +166,9 @@ export default async function ProgramDetailPage({
 
             <div>
                 <div className='flex items-start justify-between gap-2'>
-                    <h1 className='text-lg font-semibold'>{program.name}</h1>
+                    <h1 className='text-2xl font-bold leading-tight'>
+                        {program.name}
+                    </h1>
                     <span className='flex shrink-0 items-center gap-1.5'>
                         {difficulty && (
                             <span
@@ -195,218 +198,204 @@ export default async function ProgramDetailPage({
 
             {/* what the repeating cycle is made of */}
             <section className='flex flex-col gap-2'>
-                <h2 className='text-sm font-medium'>
-                    The program, week by week
-                </h2>
-                {weeks.map((week, wi) => {
-                    const isNow = wi === thisWeek;
-                    const trainDays = week.entries.filter(e => !e.d.is_rest);
-                    const doneCount = trainDays.filter(
-                        e => e.planned?.done,
-                    ).length;
-                    return (
-                        <details
+                <h2 className='text-sm font-semibold'>Week by week</h2>
+                <WeekTabs
+                    initial={thisWeek != null && thisWeek >= 0 ? thisWeek : 0}
+                    weeks={weeks.map((week, wi) => {
+                        const trainDays = week.entries.filter(
+                            e => !e.d.is_rest,
+                        );
+                        const doneCount = trainDays.filter(
+                            e => e.planned?.done,
+                        ).length;
+                        return {
+                            label: `Week ${wi + 1}`,
+                            sub: activeRun
+                                ? `${doneCount}/${trainDays.length}`
+                                : `${trainDays.length} days`,
+                            now: wi === thisWeek,
+                        };
+                    })}>
+                    {weeks.map((week, wi) => (
+                        <div
                             key={wi}
-                            open={isNow}
-                            className={`rounded-xl border ${
-                                isNow
-                                    ? "border-accent/60 bg-accent/5"
-                                    : "border-border"
-                            }`}>
-                            <summary className='flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm'>
-                                <span className='flex items-center gap-2 font-medium'>
-                                    Week {wi + 1}
-                                    {isNow && (
-                                        <span className='rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent'>
-                                            This week
-                                        </span>
-                                    )}
-                                </span>
-                                <span className='text-xs text-text-muted'>
-                                    {activeRun
-                                        ? `${doneCount}/${trainDays.length} done`
-                                        : `${trainDays.length} training ${trainDays.length === 1 ? "day" : "days"}`}{" "}
-                                    ▾
-                                </span>
-                            </summary>
-                            {/* a capped height: the days scroll inside the week
-                                instead of stretching the whole page */}
-                            <div className='flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain border-t border-border p-2'>
-                                {week.entries.map(({ d, i, date, planned }) => {
-                                    const isToday = date === todayISO;
-                                    const exercises = [...d.program_exercises]
-                                        .sort((a, b) => a.sort - b.sort)
-                                        .flatMap(e =>
-                                            e.exercises
-                                                ? [{ ...e, ex: e.exercises }]
-                                                : [],
-                                        );
-                                    return (
-                                        <div
-                                            key={i}
-                                            className={`rounded-xl border p-4 ${
-                                                isToday
-                                                    ? "border-accent/60 bg-accent/10"
-                                                    : "border-border"
-                                            }`}>
-                                            <div className='flex items-baseline justify-between gap-2'>
-                                                <span className='font-medium'>
-                                                    <span className='mr-2 text-xs font-normal text-text-muted'>
-                                                        Day {i + 1}
-                                                        {date &&
-                                                            ` · ${formatShort(date)}`}
+                            className='stagger flex flex-col gap-2'>
+                            {week.entries.map(({ d, i, date, planned }) => {
+                                const isToday = date === todayISO;
+                                const exercises = [...d.program_exercises]
+                                    .sort((a, b) => a.sort - b.sort)
+                                    .flatMap(e =>
+                                        e.exercises
+                                            ? [{ ...e, ex: e.exercises }]
+                                            : [],
+                                    );
+                                return (
+                                    <details
+                                        key={i}
+                                        open={isToday}
+                                        className={`rounded-2xl border ${
+                                            isToday
+                                                ? "border-primary/60 bg-primary/10"
+                                                : "border-border"
+                                        } ${d.is_rest ? "opacity-60" : ""}`}>
+                                        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3'>
+                                            <span className='font-medium'>
+                                                <span className='mr-2 text-xs font-normal text-text-muted'>
+                                                    Day {i + 1}
+                                                    {date &&
+                                                        ` · ${formatShort(date)}`}
+                                                </span>
+                                                {d.name}
+                                            </span>
+                                            <span className='flex shrink-0 items-center gap-1.5 text-xs'>
+                                                {isToday && (
+                                                    <span className='rounded bg-accent/15 px-1.5 py-0.5 font-semibold text-accent'>
+                                                        Today
                                                     </span>
-                                                    {d.name}
-                                                </span>
-                                                <span className='flex shrink-0 items-center gap-1.5 text-xs'>
-                                                    {isToday && (
-                                                        <span className='rounded bg-accent/15 px-1.5 py-0.5 font-semibold text-accent'>
-                                                            Today
-                                                        </span>
-                                                    )}
-                                                    {d.is_rest ? (
-                                                        <span className='text-text-muted'>
-                                                            Rest
-                                                        </span>
-                                                    ) : planned?.done ? (
-                                                        <span className='text-emerald-500'>
-                                                            ✓ Done
-                                                        </span>
-                                                    ) : (
-                                                        date &&
-                                                        date < todayISO && (
-                                                            <span className='text-text-muted'>
-                                                                Not logged
-                                                            </span>
-                                                        )
-                                                    )}
-                                                    {planned && (
-                                                        <Link
-                                                            href={`/day/${planned.id}`}
-                                                            className='text-accent hover:underline'>
-                                                            Open
-                                                        </Link>
-                                                    )}
-                                                </span>
-                                            </div>
-                                            {!d.is_rest &&
-                                                (exercises.length === 0 ? (
-                                                    <p className='mt-2 text-sm text-text-muted'>
-                                                        No exercises.
-                                                    </p>
+                                                )}
+                                                {d.is_rest ? (
+                                                    <span className='text-text-muted'>
+                                                        Rest
+                                                    </span>
+                                                ) : planned?.done ? (
+                                                    <span className='text-emerald-500'>
+                                                        ✓ Done
+                                                    </span>
                                                 ) : (
-                                                    <ol className='mt-2 flex flex-col gap-2 text-sm'>
-                                                        {toBlocks(
-                                                            exercises.map(
-                                                                e => ({
-                                                                    group: e.superset_group,
-                                                                    e,
-                                                                }),
-                                                            ),
-                                                        ).map(block => {
-                                                            const rows = (
-                                                                <ol className='flex flex-col divide-y divide-border'>
-                                                                    {block.items.map(
-                                                                        ({
-                                                                            item: {
-                                                                                e,
-                                                                            },
-                                                                            index: j,
-                                                                        }) => (
-                                                                            <li
-                                                                                key={
-                                                                                    e.id
-                                                                                }
-                                                                                className='flex items-center justify-between gap-3 py-2'>
-                                                                                <span className='flex min-w-0 items-baseline gap-2'>
-                                                                                    <span className='w-4 shrink-0 text-xs text-text-muted'>
-                                                                                        {j +
-                                                                                            1}
+                                                    date &&
+                                                    date < todayISO && (
+                                                        <span className='text-text-muted'>
+                                                            Not logged
+                                                        </span>
+                                                    )
+                                                )}
+                                                {planned && (
+                                                    <Link
+                                                        href={`/day/${planned.id}`}
+                                                        className='text-accent hover:underline'>
+                                                        Open
+                                                    </Link>
+                                                )}
+                                                {!d.is_rest && (
+                                                    <span className='chev text-text-muted'>
+                                                        ▾
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </summary>
+                                        {!d.is_rest &&
+                                            (exercises.length === 0 ? (
+                                                <p className='px-4 pb-3 text-sm text-text-muted'>
+                                                    No exercises.
+                                                </p>
+                                            ) : (
+                                                <ol className='flex animate-drop-in flex-col gap-2 border-t border-border px-4 pb-2 pt-1 text-sm'>
+                                                    {toBlocks(
+                                                        exercises.map(e => ({
+                                                            group: e.superset_group,
+                                                            e,
+                                                        })),
+                                                    ).map(block => {
+                                                        const rows = (
+                                                            <ol className='flex flex-col divide-y divide-border'>
+                                                                {block.items.map(
+                                                                    ({
+                                                                        item: {
+                                                                            e,
+                                                                        },
+                                                                        index: j,
+                                                                    }) => (
+                                                                        <li
+                                                                            key={
+                                                                                e.id
+                                                                            }
+                                                                            className='flex items-center justify-between gap-3 py-2'>
+                                                                            <span className='flex min-w-0 items-baseline gap-2'>
+                                                                                <span className='w-4 shrink-0 text-xs text-text-muted'>
+                                                                                    {j +
+                                                                                        1}
+                                                                                </span>
+                                                                                <span className='min-w-0'>
+                                                                                    <span className='block'>
+                                                                                        {
+                                                                                            e
+                                                                                                .ex
+                                                                                                .name
+                                                                                        }
                                                                                     </span>
-                                                                                    <span className='min-w-0'>
-                                                                                        <span className='block'>
-                                                                                            {
-                                                                                                e
-                                                                                                    .ex
-                                                                                                    .name
-                                                                                            }
-                                                                                        </span>
-                                                                                        <span className='block text-xs text-text-muted'>
-                                                                                            {muscleList(
-                                                                                                e
-                                                                                                    .ex
-                                                                                                    .primary_muscles,
-                                                                                            )}
-                                                                                        </span>
+                                                                                    <span className='block text-xs text-text-muted'>
+                                                                                        {muscleList(
+                                                                                            e
+                                                                                                .ex
+                                                                                                .primary_muscles,
+                                                                                        )}
                                                                                     </span>
                                                                                 </span>
-                                                                                <span className='shrink-0 text-right text-xs text-text-muted'>
-                                                                                    {describeSets(
-                                                                                        e.sets ??
-                                                                                            e
-                                                                                                .ex
-                                                                                                .default_sets,
-                                                                                        parseSetReps(
-                                                                                            e.set_reps,
-                                                                                        ),
-                                                                                        e.rep_min ??
-                                                                                            e
-                                                                                                .ex
-                                                                                                .default_rep_min,
-                                                                                        e.rep_max ??
-                                                                                            e
-                                                                                                .ex
-                                                                                                .default_rep_max,
+                                                                            </span>
+                                                                            <span className='shrink-0 text-right text-xs text-text-muted'>
+                                                                                {describeSets(
+                                                                                    e.sets ??
                                                                                         e
                                                                                             .ex
-                                                                                            .time_based,
-                                                                                    )}
-                                                                                </span>
-                                                                            </li>
-                                                                        ),
-                                                                    )}
-                                                                </ol>
-                                                            );
-                                                            // a superset: back-to-back exercises, outlined in gold
-                                                            return block.group !=
-                                                                null &&
-                                                                block.items
-                                                                    .length >=
-                                                                    2 ? (
-                                                                <li
-                                                                    key={`g${block.group}`}
-                                                                    className='rounded-xl border-2 border-amber-400/70 bg-amber-400/5 px-3 pb-1 pt-2'>
-                                                                    <div className='text-[11px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300'>
-                                                                        Superset
-                                                                    </div>
-                                                                    {rows}
-                                                                </li>
-                                                            ) : (
-                                                                <li
-                                                                    key={
-                                                                        block
-                                                                            .items[0]
-                                                                            .item
-                                                                            .e
-                                                                            .id
-                                                                    }>
-                                                                    {rows}
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ol>
-                                                ))}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </details>
-                    );
-                })}
+                                                                                            .default_sets,
+                                                                                    parseSetReps(
+                                                                                        e.set_reps,
+                                                                                    ),
+                                                                                    e.rep_min ??
+                                                                                        e
+                                                                                            .ex
+                                                                                            .default_rep_min,
+                                                                                    e.rep_max ??
+                                                                                        e
+                                                                                            .ex
+                                                                                            .default_rep_max,
+                                                                                    e
+                                                                                        .ex
+                                                                                        .time_based,
+                                                                                )}
+                                                                            </span>
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ol>
+                                                        );
+                                                        // a superset: back-to-back exercises, outlined in gold
+                                                        return block.group !=
+                                                            null &&
+                                                            block.items
+                                                                .length >= 2 ? (
+                                                            <li
+                                                                key={`g${block.group}`}
+                                                                className='rounded-xl border-2 border-amber-400/70 bg-amber-400/5 px-3 pb-1 pt-2'>
+                                                                <div className='text-[11px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300'>
+                                                                    Superset
+                                                                </div>
+                                                                {rows}
+                                                            </li>
+                                                        ) : (
+                                                            <li
+                                                                key={
+                                                                    block
+                                                                        .items[0]
+                                                                        .item.e
+                                                                        .id
+                                                                }>
+                                                                {rows}
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ol>
+                                            ))}
+                                    </details>
+                                );
+                            })}
+                        </div>
+                    ))}
+                </WeekTabs>
             </section>
 
             {(activeRun || progress.doneDays > 0) && (
-                <section className='flex flex-col gap-2 rounded-xl border border-border px-4 py-3'>
+                <section className='flex flex-col gap-2 rounded-xl border border-border px-4 py-3 bg-card'>
                     <div className='flex items-baseline justify-between gap-2'>
                         <h2 className='text-sm font-medium'>Your progress</h2>
                         <span className='text-xs text-text-muted'>
@@ -475,7 +464,7 @@ export default async function ProgramDetailPage({
 
             <form
                 action={startProgram}
-                className='flex flex-col gap-3 rounded-xl border border-border p-4'>
+                className='flex flex-col gap-3 rounded-xl border border-border p-4 bg-card'>
                 <input
                     type='hidden'
                     name='program_id'

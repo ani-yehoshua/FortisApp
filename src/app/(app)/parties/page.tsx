@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createParty, joinParty } from "@/app/actions";
-import { SubmitButton } from "@/components/submit-button";
+import { PartyActions } from "@/components/party-actions";
+import { EmptyState, PartyArt } from "@/components/illustrations";
 
 export default async function PartiesPage({
     searchParams,
@@ -21,80 +21,58 @@ export default async function PartiesPage({
         .select("role, parties(id, name)")
         .eq("user_id", user.id);
 
+    const parties = (memberships ?? []).flatMap(m =>
+        m.parties ? [{ ...m.parties, role: m.role }] : [],
+    );
+
     return (
         <div className='flex flex-col gap-5'>
-            <h1 className='text-lg font-semibold'>Parties</h1>
-
-            <div className='grid gap-4 sm:grid-cols-2'>
-                <form
-                    action={createParty}
-                    className='flex flex-col gap-2 rounded-xl border border-border p-4'>
-                    <span className='text-sm font-medium'>Create a party</span>
-                    <input
-                        name='name'
-                        required
-                        placeholder='Party name'
-                        className='rounded-lg border border-border bg-surface px-3 py-2 text-sm'
-                    />
-                    <p className='text-xs text-text-muted'>
-                        You&apos;ll get a code to share so others can join.
-                    </p>
-                    <SubmitButton
-                        pendingText='Creating…'
-                        className='rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-fg disabled:opacity-50'>
-                        Create
-                    </SubmitButton>
-                </form>
-
-                <form
-                    action={joinParty}
-                    className='flex flex-col gap-2 rounded-xl border border-border p-4'>
-                    <span className='text-sm font-medium'>
-                        Join with a code
-                    </span>
-                    <input
-                        name='code'
-                        required
-                        placeholder='ABC123'
-                        className='rounded-lg border border-border bg-surface px-3 py-2 text-sm uppercase'
-                    />
-                    <SubmitButton
-                        pendingText='Joining…'
-                        className='rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface disabled:opacity-50'>
-                        Join
-                    </SubmitButton>
-                    {error === "join" && (
-                        <p className='text-xs text-rose-400'>
-                            That code didn&apos;t work — check it and try again.
-                        </p>
-                    )}
-                </form>
+            <div>
+                <h1 className='text-2xl font-bold'>Parties</h1>
+                <p className='mt-1 text-sm text-text-muted'>
+                    Plan sessions together; everyone logs their own sets.
+                </p>
             </div>
 
-            <ul className='flex flex-col gap-2'>
-                {(memberships ?? []).map(m =>
-                    m.parties ? (
-                        <li key={m.parties.id}>
+            {parties.length > 0 ? (
+                <ul className='stagger flex flex-col gap-2'>
+                    {parties.map(p => (
+                        <li key={p.id}>
                             <Link
-                                href={`/parties/${m.parties.id}`}
-                                className='flex items-center justify-between rounded-xl border border-border px-4 py-3 hover:bg-surface'>
-                                <span className='font-medium'>
-                                    {m.parties.name}
+                                href={`/parties/${p.id}`}
+                                className='group flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-sm shadow-black/[0.03] hover:border-primary/60'>
+                                <span className='grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-bold uppercase text-accent'>
+                                    {p.name.trim()[0] ?? "?"}
                                 </span>
-                                <span className='text-xs text-text-muted'>
-                                    {m.role === "owner" ? "Owner" : "Member"}
+                                <span className='min-w-0 flex-1'>
+                                    <span className='block truncate font-semibold'>
+                                        {p.name}
+                                    </span>
+                                    <span className='block text-xs text-text-muted'>
+                                        {p.role === "owner"
+                                            ? "You own this party"
+                                            : "Member"}
+                                    </span>
+                                </span>
+                                <span
+                                    aria-hidden
+                                    className='text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text'>
+                                    →
                                 </span>
                             </Link>
                         </li>
-                    ) : null,
-                )}
-                {(memberships ?? []).length === 0 && (
-                    <p className='text-sm text-text-muted'>
-                        You&apos;re not in any parties yet. Create one to plan
-                        and train with others.
-                    </p>
-                )}
-            </ul>
+                    ))}
+                </ul>
+            ) : (
+                <EmptyState
+                    art={<PartyArt />}
+                    title='No parties yet'>
+                    Create one and share the code, or join a friend&apos;s with
+                    theirs.
+                </EmptyState>
+            )}
+
+            <PartyActions joinError={error === "join"} />
         </div>
     );
 }

@@ -46,7 +46,7 @@ export function StopwatchModal({
             className='fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center'
             onClick={onClose}>
             <div
-                className='w-full max-w-xs rounded-2xl border border-border bg-bg p-6 text-center shadow-xl'
+                className='w-full max-w-xs rounded-2xl border border-border bg-card p-6 text-center shadow-xl'
                 onClick={e => e.stopPropagation()}>
                 <div className='flex items-center justify-between'>
                     {lockTarget ? (

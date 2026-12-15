@@ -96,7 +96,7 @@ export function SubmitFeedback({
                         className='fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center'
                         onClick={close}>
                         <div
-                            className='flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-border bg-bg p-5 shadow-xl'
+                            className='flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xl'
                             onClick={e => e.stopPropagation()}>
                             <div className='flex items-center justify-between'>
                                 <h2 className='text-base font-semibold'>

@@ -34,7 +34,12 @@ import { dropVolume, parseDrops, type Drop } from "@/lib/drops";
 import { formatSet } from "@/lib/format-set";
 import type { LastEntry } from "@/lib/last-time";
 import { EquipmentFilter } from "@/components/equipment-filter";
-import { GroupedExerciseList } from "@/components/grouped-exercise-list";
+import { ExercisePickerList } from "@/components/exercise-picker-list";
+import { OverflowMenu } from "@/components/overflow-menu";
+import { SelectMenu } from "@/components/select-menu";
+import { SearchInput } from "@/components/search-input";
+import { ProgressRing } from "@/components/progress-ring";
+import { Confetti } from "@/components/confetti";
 import { matchesEquipment } from "@/lib/equipment";
 import { toBlocks } from "@/lib/supersets";
 import {
@@ -45,8 +50,8 @@ import {
     type SetRep,
 } from "@/lib/programs";
 import {
+    CATEGORY_DOT,
     CATEGORY_LABEL,
-    CATEGORY_ORDER,
     CATEGORY_STYLE,
     DAY_PLAN_CHOICES,
     muscleList,
@@ -187,6 +192,7 @@ export default function DayEditor({
     catalog,
     lastByExercise,
     proposals,
+    hero,
     slideControl,
     favorites,
     memberTargets,
@@ -213,7 +219,10 @@ export default function DayEditor({
     lastByExercise: Record<string, LastEntry>;
     /** sets/reps changes other party members proposed for me to answer */
     proposals: ProposalGroup[];
-    /** "slide this program day" box, shown between the day types and Deload */
+    /** the page's own heading (date, program, party), shown in the session
+     *  card next to the progress ring */
+    hero?: React.ReactNode;
+    /** "slide this program day" control, shown under the session card */
     slideControl?: React.ReactNode;
     /** exercise ids I've hearted */
     favorites: string[];
@@ -271,11 +280,22 @@ export default function DayEditor({
 
     const initial = useMemo(() => {
         const m = new Map<string, Cell>();
+        // timed sets store seconds but the box reads minute notation: show
+        // them as "0:30", or the next blur would re-read "30" as 30 minutes
+        const timed = new Set(
+            day.exercises.filter(e => modeFor(e) === "time").map(e => e.id),
+        );
         for (const l of logs) {
             if (l.user_id !== actingFor) continue;
+            const isTimed = timed.has(l.planned_day_exercise_id);
             m.set(`${l.planned_day_exercise_id}:${l.set_no}`, {
                 weight: l.weight?.toString() ?? "",
-                reps: l.reps?.toString() ?? "",
+                reps:
+                    l.reps == null
+                        ? ""
+                        : isTimed
+                          ? formatDuration(l.reps)
+                          : l.reps.toString(),
                 distance: l.distance?.toString() ?? "",
                 drops: parseDrops(l.drops).map(d => ({
                     weight: d.weight?.toString() ?? "",
@@ -284,7 +304,7 @@ export default function DayEditor({
             });
         }
         return m;
-    }, [logs, actingFor]);
+    }, [logs, actingFor, day.exercises]);
 
     const [values, setValues] = useState(initial);
     // boxes typed into but not saved yet: a refresh from the server (someone
@@ -328,6 +348,7 @@ export default function DayEditor({
         Record<string, boolean>
     >({});
     const [swapId, setSwapId] = useState<string | null>(null);
+    const [noteOpen, setNoteOpen] = useState<Record<string, boolean>>({});
     // exercises ticked to be made into a superset (or taken out of one)
     const [selected, setSelected] = useState<string[]>([]);
     // The Logging for / Party progress / Calculator block sticks under the
@@ -417,6 +438,7 @@ export default function DayEditor({
     const dayComplete =
         day.exercises.length > 0 && day.exercises.every(exerciseDone);
     const sessionEligible = day.exercises.length > 0 && !dayComplete;
+    const exercisesDoneCount = day.exercises.filter(exerciseDone).length;
 
     useEffect(() => {
         if (dayComplete) clearActiveSession(day.id);
@@ -436,6 +458,21 @@ export default function DayEditor({
             }
         }
     }, [day.id, day.date, day.category, sessionEligible]);
+
+    // opened from History on one exercise (?ex=<planned_day_exercise id>):
+    // land on that card, not the top of the day. Runs after the resume
+    // scroll above, so it wins.
+    useEffect(() => {
+        const url = new URL(window.location.href);
+        const target = url.searchParams.get("ex");
+        if (!target) return;
+        const el = itemRefs.current.get(target);
+        if (el)
+            requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+        // drop the param so a refresh or Back doesn't jump again
+        url.searchParams.delete("ex");
+        window.history.replaceState(window.history.state, "", url);
+    }, [day.id]);
 
     useEffect(() => {
         if (!sessionEligible) return;
@@ -638,7 +675,13 @@ export default function DayEditor({
     function persistCell(pdeId: string, setNo: number, c: Cell) {
         saveSet(pdeId, setNo, {
             weight: c.weight === "" ? null : Number(c.weight),
-            reps: c.reps === "" ? null : Number(c.reps),
+            // a timed box holds "0:30", not a bare number
+            reps:
+                c.reps === ""
+                    ? null
+                    : c.reps.includes(":")
+                      ? parseDuration(c.reps)
+                      : Number(c.reps),
             distance: c.distance === "" ? null : Number(c.distance),
             drops: dropsOf(c),
         });
@@ -845,28 +888,6 @@ export default function DayEditor({
             c.name.toLowerCase().includes(query.toLowerCase()) &&
             matchesEquipment(c.equipment, addEquip),
     );
-    const accepted = matches.filter(c =>
-        dayAcceptsExercise(day.category, c.category),
-    );
-    const offCategory = matches.filter(
-        c => !dayAcceptsExercise(day.category, c.category),
-    );
-
-    function groupByCategory(items: CatalogItem[]) {
-        const m = new Map<Cat, CatalogItem[]>();
-        for (const c of items) {
-            const arr = m.get(c.category) ?? [];
-            arr.push(c);
-            m.set(c.category, arr);
-        }
-        return [...CATEGORY_ORDER]
-            .filter(c => m.has(c))
-            .sort((a, b) => CATEGORY_LABEL[a].localeCompare(CATEGORY_LABEL[b]))
-            .map(c => ({ category: c, items: m.get(c)! }));
-    }
-    const acceptedGroups = groupByCategory(accepted);
-    const offCategoryGroups = groupByCategory(offCategory);
-
     const swapMatchesAll = swapId
         ? catalog
               .filter(
@@ -880,68 +901,121 @@ export default function DayEditor({
                       matchesEquipment(c.equipment, swapEquip),
               )
         : [];
-    const swapAcceptedGroups = groupByCategory(
-        swapMatchesAll.filter(c =>
-            dayAcceptsExercise(day.category, c.category),
-        ),
-    );
-    const swapOffCategoryGroups = groupByCategory(
-        swapMatchesAll.filter(
-            c => !dayAcceptsExercise(day.category, c.category),
-        ),
-    );
+
+    // the session card's running total: whoever's sets the boxes show
+    const myTotals = memberDayTotals(actingFor);
 
     const inputCls =
-        "w-full rounded-md border border-border bg-surface px-2 py-1.5 text-center text-sm outline-none focus:border-text-muted";
+        "w-full rounded-lg border border-transparent bg-surface px-2 py-2 text-center text-sm tabular-nums outline-none transition-colors focus:border-primary focus:bg-card";
     const stepBtn =
-        "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border text-sm leading-none disabled:opacity-30";
+        "inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface text-sm leading-none hover:bg-surface-2 disabled:opacity-30";
 
     return (
         <div className='flex flex-col gap-3'>
-            {/* category */}
-            <div className='flex flex-wrap gap-1.5'>
-                {DAY_PLAN_CHOICES.map(c => (
-                    <button
-                        key={c}
-                        onClick={() =>
+            {/* the session at a glance: what it is, how far along, and its
+                day type and deload switch, all in one card */}
+            <section className='animate-rise relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm shadow-black/[0.03]'>
+                <div
+                    aria-hidden
+                    className='pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-glow blur-2xl'
+                />
+                <div className='relative flex items-start justify-between gap-3'>
+                    <div className='min-w-0 flex-1'>{hero}</div>
+                    {day.exercises.length > 0 && (
+                        <ProgressRing
+                            value={exercisesDoneCount / day.exercises.length}
+                            size={58}>
+                            {dayComplete ? (
+                                <svg
+                                    viewBox='0 0 16 16'
+                                    className='h-5 w-5 animate-pop text-accent'
+                                    fill='none'
+                                    stroke='currentColor'
+                                    strokeWidth='2.5'
+                                    strokeLinecap='round'
+                                    strokeLinejoin='round'
+                                    aria-label='Session complete'>
+                                    <path d='M3.5 8.5l3 3 6-7' />
+                                </svg>
+                            ) : (
+                                <span>
+                                    {exercisesDoneCount}
+                                    <span className='text-text-muted'>
+                                        /{day.exercises.length}
+                                    </span>
+                                </span>
+                            )}
+                        </ProgressRing>
+                    )}
+                </div>
+                <div className='relative mt-3 flex flex-wrap items-center gap-2'>
+                    {/* day type: one pill that opens a list */}
+                    <SelectMenu
+                        label='Day type'
+                        value={dayType(day.category)}
+                        options={(DAY_PLAN_CHOICES.includes(
+                            dayType(day.category),
+                        )
+                            ? DAY_PLAN_CHOICES
+                            : [dayType(day.category), ...DAY_PLAN_CHOICES]
+                        ).map(c => ({
+                            value: c,
+                            label: CATEGORY_LABEL[c],
+                            dot: CATEGORY_DOT[c],
+                        }))}
+                        onChange={c =>
                             startQuiet(() => setDayCategory(day.id, c))
                         }
-                        className={`rounded-md border px-2.5 py-1 text-xs ${
-                            dayType(day.category) === c
-                                ? CATEGORY_STYLE[c]
-                                : "border-border text-text-muted hover:border-text-muted"
+                        buttonClassName={`rounded-full border px-3 py-1 text-xs font-medium ${CATEGORY_STYLE[dayType(day.category)]}`}
+                        renderLabel={o => (
+                            <>
+                                <span
+                                    className={`inline-block h-2 w-2 rounded-full ${o.dot}`}
+                                />
+                                {o.label}
+                            </>
+                        )}
+                    />
+                    <button
+                        type='button'
+                        aria-pressed={day.isDeload}
+                        onClick={() =>
+                            startQuiet(() =>
+                                setDayDeload(day.id, !day.isDeload),
+                            )
+                        }
+                        className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
+                            day.isDeload
+                                ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                : "border-dashed border-border text-text-muted hover:text-text"
                         }`}>
-                        {CATEGORY_LABEL[c]}
+                        <span aria-hidden>⚡</span>
+                        {day.isDeload ? "Deload day" : "Deload"}
                     </button>
-                ))}
-            </div>
+                    {myTotals.volume > 0 && (
+                        <span className='ml-auto text-xs text-text-muted tabular-nums'>
+                            <span className='font-semibold text-text'>
+                                {Math.round(myTotals.volume).toLocaleString()}
+                            </span>{" "}
+                            {u} volume
+                        </span>
+                    )}
+                </div>
+                {day.category === "one_rm" && (
+                    <p className='relative mt-3 text-xs text-text-muted'>
+                        <span className='font-semibold text-text'>
+                            1RM day.
+                        </span>{" "}
+                        Work up to one heavy single on each lift and log it as{" "}
+                        <span className='text-text'>1 rep</span>. Your heaviest
+                        single is saved as that lift&apos;s 1RM.
+                    </p>
+                )}
+            </section>
 
             {slideControl}
 
-            <button
-                type='button'
-                onClick={() =>
-                    startQuiet(() => setDayDeload(day.id, !day.isDeload))
-                }
-                className={`flex w-full items-center justify-center gap-2 rounded-lg border-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
-                    day.isDeload
-                        ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                        : "border-dashed border-border text-text-muted hover:border-amber-500/50 hover:text-amber-600"
-                }`}>
-                <span aria-hidden>⚡</span>
-                {day.isDeload
-                    ? "Deload day — tap to undo"
-                    : "Mark as deload day"}
-            </button>
-
-            {day.category === "one_rm" && (
-                <p className='rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-muted'>
-                    <span className='font-semibold text-text'>1RM day.</span>{" "}
-                    Work up to one heavy single on each lift and log it as{" "}
-                    <span className='text-text'>1 rep</span>. Your heaviest
-                    single is saved as that lift&apos;s 1RM.
-                </p>
-            )}
+            <Confetti fire={dayComplete} />
 
             <div
                 ref={stickyBlockRef}
@@ -995,7 +1069,7 @@ export default function DayEditor({
                         !compact
                             ? "flex flex-col gap-2"
                             : toolsOpen
-                              ? "absolute inset-x-0 top-full z-20 mt-1 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-bg p-2 shadow-lg"
+                              ? "absolute inset-x-0 top-full z-20 mt-1 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-lg"
                               : "hidden"
                     }>
                     {/* whose sets the boxes below show and save: on a party day one
@@ -1047,7 +1121,7 @@ export default function DayEditor({
                     )}
                     {/* party progress */}
                     {partyTools && (
-                        <details className='relative rounded-xl border border-border bg-bg'>
+                        <details className='relative rounded-xl border border-border bg-card'>
                             <summary className='flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium'>
                                 <span>Party progress</span>
                                 <span className='text-xs text-text-muted'>
@@ -1056,7 +1130,7 @@ export default function DayEditor({
                             </summary>
                             {/* always in the flow: once stuck, the whole block
                             already opens over the page */}
-                            <div className='flex flex-col gap-2 border-t border-border bg-bg p-3'>
+                            <div className='flex flex-col gap-2 border-t border-border bg-card p-3'>
                                 {members.map(m => {
                                     const t = memberDayTotals(m.user_id);
                                     return (
@@ -1127,9 +1201,9 @@ export default function DayEditor({
                     <div
                         className='pointer-events-none fixed inset-x-0 z-[9] mx-auto w-full max-w-2xl px-4'
                         style={{
-                            bottom: "calc(4.5rem + env(safe-area-inset-bottom))",
+                            bottom: "calc(5.5rem + env(safe-area-inset-bottom))",
                         }}>
-                        <div className='pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/50 bg-bg px-3 py-2 text-xs shadow-lg'>
+                        <div className='pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/50 bg-card px-3 py-2 text-xs shadow-lg'>
                             <span className='text-text-muted'>
                                 {ticked.length} selected
                             </span>
@@ -1168,7 +1242,7 @@ export default function DayEditor({
                     </div>
                 );
             })()}
-            <ul className='flex flex-col gap-4'>
+            <ul className='flex flex-col gap-3'>
                 {toBlocks(
                     day.exercises.map(e => ({ group: e.supersetGroup, e })),
                 ).map(block => {
@@ -1266,6 +1340,16 @@ export default function DayEditor({
                         // my own "this is a max attempt" mark; a 1RM day
                         // already treats every exercise that way
                         const isOneRmAttempt = oneRmMarks[ex.id] ?? ex.isOneRm;
+                        const loggedSets = Array.from(
+                            { length: rows },
+                            (_, i) => cell(ex.id, i + 1),
+                        ).filter(
+                            c => c.reps !== "" || c.distance !== "",
+                        ).length;
+                        // notes stay tucked away until there's one or you ask
+                        const hasNote = myNote(ex.id).trim() !== "";
+                        const showNote =
+                            !actingForOther && (noteOpen[ex.id] || hasNote);
                         const canMarkOneRm =
                             !actingForOther &&
                             day.category !== "one_rm" &&
@@ -1280,25 +1364,41 @@ export default function DayEditor({
                                     else itemRefs.current.delete(ex.id);
                                 }}
                                 data-ex-id={ex.id}
-                                className='rounded-xl border border-border p-3'>
-                                <div className='flex items-start justify-between gap-2'>
-                                    {!ex.fromProgram && (
-                                        <input
-                                            type='checkbox'
-                                            checked={selected.includes(ex.id)}
-                                            onChange={() =>
-                                                setSelected(sel =>
-                                                    sel.includes(ex.id)
-                                                        ? sel.filter(
-                                                              k => k !== ex.id,
-                                                          )
-                                                        : [...sel, ex.id],
-                                                )
-                                            }
-                                            aria-label={`Select ${ex.exercise.name} for a superset`}
-                                            className='mt-1 h-4 w-4 shrink-0 accent-amber-500'
-                                        />
-                                    )}
+                                className={`animate-rise rounded-2xl border bg-card p-4 shadow-sm shadow-black/[0.03] transition-shadow ${
+                                    selected.includes(ex.id)
+                                        ? "border-amber-400 ring-2 ring-amber-400/40"
+                                        : exerciseDone(ex)
+                                          ? "border-primary/50"
+                                          : "border-border"
+                                }`}>
+                                <div className='flex items-start gap-3'>
+                                    {/* sets done of the target: fills as you log */}
+                                    <ProgressRing
+                                        value={
+                                            loggedSets /
+                                            Math.max(1, ex.targetSets)
+                                        }
+                                        size={36}
+                                        stroke={3.5}
+                                        className='mt-0.5'>
+                                        {exerciseDone(ex) ? (
+                                            <svg
+                                                viewBox='0 0 16 16'
+                                                className='h-4 w-4 animate-pop text-accent'
+                                                fill='none'
+                                                stroke='currentColor'
+                                                strokeWidth='2.5'
+                                                strokeLinecap='round'
+                                                strokeLinejoin='round'
+                                                aria-label='Done'>
+                                                <path d='M3.5 8.5l3 3 6-7' />
+                                            </svg>
+                                        ) : (
+                                            <span className='text-[11px] text-text-muted'>
+                                                {idx + 1}
+                                            </span>
+                                        )}
+                                    </ProgressRing>
                                     <button
                                         onClick={() =>
                                             setExpanded(p => ({
@@ -1306,26 +1406,34 @@ export default function DayEditor({
                                                 [ex.id]: !p[ex.id],
                                             }))
                                         }
-                                        className='flex-1 text-left'>
-                                        <div className='flex items-center gap-2 font-medium'>
+                                        aria-expanded={isOpen}
+                                        className='min-w-0 flex-1 text-left'>
+                                        <div className='flex items-center gap-1.5 font-semibold leading-snug'>
                                             {ex.exercise.name}
-                                            <span className='text-xs text-text-muted'>
-                                                {isOpen ? "▴" : "▾"}
+                                            <span
+                                                className={`chev text-[10px] font-normal text-text-muted ${isOpen ? "rotate-180" : ""}`}>
+                                                ▾
                                             </span>
                                         </div>
-                                        <div className='text-xs text-text-muted'>
+                                        <div className='mt-0.5 truncate text-xs text-text-muted'>
                                             {muscleList(
                                                 ex.exercise.primary_muscles,
                                             )}
+                                            {repRange && (
+                                                <>
+                                                    {" · "}
+                                                    {ex.targetSets} × {repRange}
+                                                </>
+                                            )}
                                         </div>
                                         {mismatched && (
-                                            <div className='mt-1 text-xs text-amber-600 dark:text-amber-400'>
+                                            <div className='mt-1 inline-block rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-300'>
                                                 {
                                                     CATEGORY_LABEL[
                                                         ex.exercise.category
                                                     ]
                                                 }{" "}
-                                                exercise on a{" "}
+                                                on a{" "}
                                                 {day.category
                                                     ? CATEGORY_LABEL[
                                                           day.category
@@ -1335,88 +1443,180 @@ export default function DayEditor({
                                             </div>
                                         )}
                                     </button>
-                                    <div className='flex shrink-0 gap-1'>
+                                    <div className='-mr-1.5 -mt-1 flex shrink-0 items-center'>
                                         <FavoriteHeart
                                             exerciseId={ex.exercise.id}
                                             initial={favorites.includes(
                                                 ex.exercise.id,
                                             )}
-                                            className={`${stepBtn} hover:border-rose-400`}
+                                            className='inline-flex h-8 w-8 items-center justify-center rounded-full text-sm hover:bg-surface-2'
                                         />
-                                        <button
-                                            aria-label='Move up'
-                                            onClick={() =>
-                                                startQuiet(() =>
-                                                    reorderDayExercise(
-                                                        ex.id,
-                                                        day.id,
-                                                        -1,
-                                                    ),
-                                                )
-                                            }
-                                            disabled={idx === 0}
-                                            className={stepBtn}>
-                                            ↑
-                                        </button>
-                                        <button
-                                            aria-label='Move down'
-                                            onClick={() =>
-                                                startQuiet(() =>
-                                                    reorderDayExercise(
-                                                        ex.id,
-                                                        day.id,
-                                                        1,
-                                                    ),
-                                                )
-                                            }
-                                            disabled={
-                                                idx === day.exercises.length - 1
-                                            }
-                                            className={stepBtn}>
-                                            ↓
-                                        </button>
-                                        {canSwap && (
-                                            <button
-                                                aria-label='Swap exercise'
-                                                title='Swap exercise'
-                                                onClick={() => {
-                                                    setSwapId(p =>
-                                                        p === ex.id
-                                                            ? null
-                                                            : ex.id,
-                                                    );
-                                                    setSwapQuery("");
-                                                }}
-                                                className={`${stepBtn} ${
-                                                    swapId === ex.id
-                                                        ? "border-text text-text"
-                                                        : "text-text-muted hover:border-text-muted"
-                                                }`}>
-                                                <SwapIcon className='h-3.5 w-3.5' />
-                                            </button>
-                                        )}
-                                        {(canManageAll || addedByMe) && (
-                                            <button
-                                                aria-label='Remove exercise'
-                                                onClick={() =>
-                                                    startQuiet(() =>
-                                                        removeDayExercise(
-                                                            ex.id,
-                                                            day.id,
+                                        <OverflowMenu
+                                            label={`${ex.exercise.name} actions`}
+                                            items={[
+                                                {
+                                                    label: "Move up",
+                                                    icon: "↑",
+                                                    disabled: idx === 0,
+                                                    onSelect: () =>
+                                                        startQuiet(() =>
+                                                            reorderDayExercise(
+                                                                ex.id,
+                                                                day.id,
+                                                                -1,
+                                                            ),
                                                         ),
+                                                },
+                                                {
+                                                    label: "Move down",
+                                                    icon: "↓",
+                                                    disabled:
+                                                        idx ===
+                                                        day.exercises.length -
+                                                            1,
+                                                    onSelect: () =>
+                                                        startQuiet(() =>
+                                                            reorderDayExercise(
+                                                                ex.id,
+                                                                day.id,
+                                                                1,
+                                                            ),
+                                                        ),
+                                                },
+                                                {
+                                                    label: "Swap exercise",
+                                                    icon: (
+                                                        <SwapIcon className='h-3.5 w-3.5' />
+                                                    ),
+                                                    hidden: !canSwap,
+                                                    onSelect: () => {
+                                                        setSwapId(p =>
+                                                            p === ex.id
+                                                                ? null
+                                                                : ex.id,
+                                                        );
+                                                        setSwapQuery("");
+                                                    },
+                                                },
+                                                {
+                                                    label: selected.includes(
+                                                        ex.id,
                                                     )
-                                                }
-                                                className={`${stepBtn} text-text-muted hover:border-rose-400 hover:text-rose-400`}>
-                                                <TrashIcon />
-                                            </button>
-                                        )}
+                                                        ? "Unselect"
+                                                        : "Select for superset",
+                                                    icon: "⛓",
+                                                    // a program's exercises keep
+                                                    // the program's grouping
+                                                    hidden: ex.fromProgram,
+                                                    onSelect: () =>
+                                                        setSelected(sel =>
+                                                            sel.includes(ex.id)
+                                                                ? sel.filter(
+                                                                      k =>
+                                                                          k !==
+                                                                          ex.id,
+                                                                  )
+                                                                : [
+                                                                      ...sel,
+                                                                      ex.id,
+                                                                  ],
+                                                        ),
+                                                },
+                                                {
+                                                    label: hasNote
+                                                        ? "Delete note"
+                                                        : "Add a note",
+                                                    icon: "✎",
+                                                    danger: hasNote,
+                                                    // nothing to add while an
+                                                    // empty note box is open
+                                                    hidden:
+                                                        actingForOther ||
+                                                        (!hasNote && showNote),
+                                                    onSelect: () => {
+                                                        if (!hasNote) {
+                                                            setNoteOpen(p => ({
+                                                                ...p,
+                                                                [ex.id]: true,
+                                                            }));
+                                                            return;
+                                                        }
+                                                        if (
+                                                            !confirm(
+                                                                `Delete your note on ${ex.exercise.name}?`,
+                                                            )
+                                                        )
+                                                            return;
+                                                        setNoteOpen(p => ({
+                                                            ...p,
+                                                            [ex.id]: false,
+                                                        }));
+                                                        start(() =>
+                                                            saveExerciseNote({
+                                                                pdeId: ex.id,
+                                                                dayId: day.id,
+                                                                note: "",
+                                                            }),
+                                                        );
+                                                    },
+                                                },
+                                                {
+                                                    label: "Trash",
+                                                    icon: <TrashIcon />,
+                                                    danger: true,
+                                                    hidden: !(
+                                                        canManageAll ||
+                                                        addedByMe
+                                                    ),
+                                                    onSelect: () =>
+                                                        startQuiet(() =>
+                                                            removeDayExercise(
+                                                                ex.id,
+                                                                day.id,
+                                                            ),
+                                                        ),
+                                                },
+                                            ]}
+                                        />
                                     </div>
                                 </div>
 
+                                {/* a max attempt: a toggle pill under the name, like
+                                    Deload on the session card */}
+                                {canMarkOneRm && (
+                                    <button
+                                        type='button'
+                                        aria-pressed={isOneRmAttempt}
+                                        onClick={() => {
+                                            const value = !isOneRmAttempt;
+                                            setOneRmMarks(p => ({
+                                                ...p,
+                                                [ex.id]: value,
+                                            }));
+                                            startQuiet(() =>
+                                                setOneRmAttempt({
+                                                    pdeId: ex.id,
+                                                    dayId: day.id,
+                                                    value,
+                                                }),
+                                            );
+                                        }}
+                                        className={`ml-12 mt-2 flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
+                                            isOneRmAttempt
+                                                ? "border-primary/60 bg-primary/15 text-accent"
+                                                : "border-dashed border-border text-text-muted hover:text-text"
+                                        }`}>
+                                        <span aria-hidden>🏆</span>
+                                        {isOneRmAttempt
+                                            ? "1RM attempt"
+                                            : "1RM attempt?"}
+                                    </button>
+                                )}
+
                                 {swapId === ex.id && (
-                                    <div className='mt-2 rounded-lg border border-border p-2'>
+                                    <div className='mt-3 animate-drop-in rounded-xl bg-surface p-3'>
                                         <div className='flex items-center justify-between'>
-                                            <span className='text-xs font-medium'>
+                                            <span className='text-xs font-semibold'>
                                                 Swap for…
                                             </span>
                                             <button
@@ -1432,181 +1632,51 @@ export default function DayEditor({
                                                 the new exercise.
                                             </p>
                                         )}
-                                        <input
-                                            placeholder='Search…'
-                                            value={swapQuery}
-                                            onChange={e =>
-                                                setSwapQuery(e.target.value)
-                                            }
-                                            className='mt-1.5 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-text-muted'
-                                        />
-                                        <div className='mt-1.5'>
-                                            <EquipmentFilter
-                                                selected={swapEquip}
-                                                onChange={setSwapEquip}
+                                        <div className='mt-2 flex flex-col gap-2'>
+                                            <SearchInput
+                                                value={swapQuery}
+                                                onChange={setSwapQuery}
+                                                placeholder='Search exercises'
+                                                className='bg-card'
                                             />
+                                            <div>
+                                                <EquipmentFilter
+                                                    selected={swapEquip}
+                                                    onChange={setSwapEquip}
+                                                />
+                                            </div>
                                         </div>
-                                        <div className='mt-1.5 max-h-64 overflow-y-auto'>
-                                            {swapAcceptedGroups.map(g => (
-                                                <details
-                                                    key={g.category}
-                                                    open={
-                                                        swapQuery.length > 0 ||
-                                                        swapEquip.length > 0
-                                                    }
-                                                    className='mb-1 rounded-md border border-border'>
-                                                    <summary className='flex cursor-pointer list-none items-center justify-between px-2 py-1.5 text-xs font-medium'>
-                                                        {
-                                                            CATEGORY_LABEL[
-                                                                g.category
-                                                            ]
-                                                        }
-                                                        <span className='font-normal text-text-muted'>
-                                                            {g.items.length} ▾
-                                                        </span>
-                                                    </summary>
-                                                    <ul className='border-t border-border p-1'>
-                                                        <GroupedExerciseList
-                                                            items={g.items}
-                                                            open={
-                                                                swapQuery.length >
-                                                                    0 ||
-                                                                swapEquip.length >
-                                                                    0
-                                                            }
-                                                            renderItem={(
-                                                                c,
-                                                                label,
-                                                            ) => (
-                                                                <li key={c.id}>
-                                                                    <button
-                                                                        onClick={() =>
-                                                                            trySwap(
-                                                                                ex.id,
-                                                                                c,
-                                                                                swapLogged,
-                                                                            )
-                                                                        }
-                                                                        className='flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-2'>
-                                                                        <span>
-                                                                            {label ??
-                                                                                c.name}
-                                                                        </span>
-                                                                        <span className='text-xs text-text-muted'>
-                                                                            {muscleList(
-                                                                                c.primary_muscles,
-                                                                            )}
-                                                                        </span>
-                                                                    </button>
-                                                                </li>
-                                                            )}
-                                                        />
-                                                    </ul>
-                                                </details>
-                                            ))}
-                                            {swapAcceptedGroups.length ===
-                                                0 && (
-                                                <p className='px-2 py-2 text-xs text-text-muted'>
-                                                    No{" "}
-                                                    {
-                                                        CATEGORY_LABEL[
-                                                            dayType(
-                                                                day.category,
-                                                            )
-                                                        ]
-                                                    }{" "}
-                                                    matches.
-                                                </p>
-                                            )}
-
-                                            {swapOffCategoryGroups.length >
-                                                0 && (
-                                                <>
-                                                    <p className='px-1 pb-1 pt-2 text-[10px] uppercase text-text-muted'>
-                                                        Other categories
-                                                    </p>
-                                                    {swapOffCategoryGroups.map(
-                                                        g => (
-                                                            <details
-                                                                key={g.category}
-                                                                open={
-                                                                    swapQuery.length >
-                                                                        0 ||
-                                                                    swapEquip.length >
-                                                                        0
-                                                                }
-                                                                className='mb-1 rounded-md border border-border'>
-                                                                <summary className='flex cursor-pointer list-none items-center justify-between px-2 py-1.5 text-xs font-medium text-text-muted'>
-                                                                    {
-                                                                        CATEGORY_LABEL[
-                                                                            g
-                                                                                .category
-                                                                        ]
-                                                                    }
-                                                                    <span className='font-normal'>
-                                                                        {
-                                                                            g
-                                                                                .items
-                                                                                .length
-                                                                        }{" "}
-                                                                        ▾
-                                                                    </span>
-                                                                </summary>
-                                                                <ul className='border-t border-border p-1'>
-                                                                    <GroupedExerciseList
-                                                                        items={
-                                                                            g.items
-                                                                        }
-                                                                        open={
-                                                                            swapQuery.length >
-                                                                                0 ||
-                                                                            swapEquip.length >
-                                                                                0
-                                                                        }
-                                                                        renderItem={(
-                                                                            c,
-                                                                            label,
-                                                                        ) => (
-                                                                            <li
-                                                                                key={
-                                                                                    c.id
-                                                                                }>
-                                                                                <button
-                                                                                    onClick={() =>
-                                                                                        trySwap(
-                                                                                            ex.id,
-                                                                                            c,
-                                                                                            swapLogged,
-                                                                                        )
-                                                                                    }
-                                                                                    className='flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm text-text-muted hover:bg-surface-2'>
-                                                                                    <span>
-                                                                                        {label ??
-                                                                                            c.name}
-                                                                                    </span>
-                                                                                    <span className='text-xs'>
-                                                                                        {muscleList(
-                                                                                            c.primary_muscles,
-                                                                                        )}
-                                                                                    </span>
-                                                                                </button>
-                                                                            </li>
-                                                                        )}
-                                                                    />
-                                                                </ul>
-                                                            </details>
-                                                        ),
-                                                    )}
-                                                </>
-                                            )}
+                                        <div className='mt-2'>
+                                            <ExercisePickerList
+                                                items={swapMatchesAll}
+                                                fits={c =>
+                                                    dayAcceptsExercise(
+                                                        day.category,
+                                                        c.category,
+                                                    )
+                                                }
+                                                fitsLabel={`For ${CATEGORY_LABEL[dayType(day.category)]}`}
+                                                narrowing={
+                                                    swapQuery.length > 0 ||
+                                                    swapEquip.length > 0
+                                                }
+                                                onPick={c =>
+                                                    trySwap(
+                                                        ex.id,
+                                                        c,
+                                                        swapLogged,
+                                                    )
+                                                }
+                                                maxHeight='max-h-72'
+                                            />
                                         </div>
                                     </div>
                                 )}
 
                                 {last && last.sets.length > 0 && (
-                                    <div className='mt-2 rounded-md bg-surface px-2 py-1.5 text-xs'>
+                                    <div className='mt-3 border-l-2 border-primary/60 pl-3 text-xs'>
                                         <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-                                            <span className='text-[10px] uppercase tracking-wide text-text-muted'>
+                                            <span className='text-[10px] font-semibold uppercase tracking-wide text-text-muted'>
                                                 Last · {formatShort(last.date)}
                                             </span>
                                             <span className='text-text'>
@@ -1641,7 +1711,7 @@ export default function DayEditor({
                                 )}
 
                                 {isOpen && (
-                                    <div className='mt-3 rounded-lg bg-surface p-3'>
+                                    <div className='mt-3 animate-drop-in rounded-xl bg-surface p-3'>
                                         <ExerciseDetailBody ex={ex.exercise} />
                                     </div>
                                 )}
@@ -2020,7 +2090,7 @@ export default function DayEditor({
                                 {/* set log grid */}
                                 <div className='mt-3 flex flex-col gap-1.5'>
                                     <div
-                                        className={`grid items-center gap-2 text-[11px] uppercase text-text-muted ${gridCols}`}>
+                                        className={`grid items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted ${gridCols}`}>
                                         <span>Set</span>
                                         {showWeight && (
                                             <span className='text-center'>
@@ -2051,9 +2121,17 @@ export default function DayEditor({
                                             <Fragment key={s}>
                                                 <div
                                                     className={`grid items-center gap-2 ${gridCols}`}>
-                                                    <span className='text-sm text-text-muted'>
-                                                        {s}
-                                                    </span>
+                                                    {/* a logged set's number fills in */}
+                                                    {c.reps !== "" ||
+                                                    c.distance !== "" ? (
+                                                        <span className='grid h-6 w-6 animate-pop place-items-center rounded-full bg-primary text-xs font-semibold text-primary-fg'>
+                                                            {s}
+                                                        </span>
+                                                    ) : (
+                                                        <span className='grid h-6 w-6 place-items-center rounded-full text-xs text-text-muted ring-1 ring-border'>
+                                                            {s}
+                                                        </span>
+                                                    )}
                                                     {showWeight && (
                                                         <input
                                                             inputMode='decimal'
@@ -2310,30 +2388,6 @@ export default function DayEditor({
                                 </div>
 
                                 <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted'>
-                                    {canMarkOneRm && (
-                                        <label className='flex cursor-pointer items-center gap-1.5'>
-                                            <input
-                                                type='checkbox'
-                                                checked={isOneRmAttempt}
-                                                onChange={e => {
-                                                    const value =
-                                                        e.target.checked;
-                                                    setOneRmMarks(p => ({
-                                                        ...p,
-                                                        [ex.id]: value,
-                                                    }));
-                                                    startQuiet(() =>
-                                                        setOneRmAttempt({
-                                                            pdeId: ex.id,
-                                                            dayId: day.id,
-                                                            value,
-                                                        }),
-                                                    );
-                                                }}
-                                            />
-                                            1RM attempt
-                                        </label>
-                                    )}
                                     {!actingForOther &&
                                         (day.category === "one_rm" ||
                                             isOneRmAttempt) &&
@@ -2366,8 +2420,10 @@ export default function DayEditor({
                                 {/* notes (my own: not while logging for
                                     someone else) */}
                                 <textarea
-                                    hidden={actingForOther}
-                                    key={`note-${ex.id}`}
+                                    hidden={!showNote}
+                                    autoFocus={!!noteOpen[ex.id]}
+                                    // re-mounts when the saved note changes (e.g. deleted)
+                                    key={`note-${ex.id}:${myNote(ex.id)}`}
                                     defaultValue={myNote(ex.id)}
                                     placeholder='Notes — how it felt, what to change next time…'
                                     rows={2}
@@ -2380,7 +2436,7 @@ export default function DayEditor({
                                             }),
                                         )
                                     }
-                                    className='mt-2 w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-text-muted'
+                                    className='mt-3 w-full animate-drop-in resize-y rounded-xl border border-transparent bg-surface px-3 py-2 text-sm outline-none focus:border-primary focus:bg-card'
                                 />
                                 {otherNotes(ex.id).map(n => {
                                     const who = memberById.get(n.user_id);
@@ -2480,9 +2536,10 @@ export default function DayEditor({
                     return block.group != null && block.items.length >= 2 ? (
                         <li
                             key={`superset-${block.group}-${block.items[0].item.e.id}`}
-                            className='rounded-2xl border-2 border-amber-400/70 bg-amber-400/5 p-2'>
-                            <div className='mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300'>
-                                Superset · do these back to back
+                            className='rounded-3xl bg-amber-400/10 p-2 ring-1 ring-amber-400/40'>
+                            <div className='mb-2 flex items-center gap-1.5 px-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300'>
+                                <span aria-hidden>⛓</span>
+                                Superset · back to back
                             </div>
                             <ul className='flex flex-col gap-3'>{cards}</ul>
                         </li>
@@ -2494,10 +2551,10 @@ export default function DayEditor({
 
             {/* add exercise */}
             {showAdd ? (
-                <div className='rounded-xl border border-border p-3'>
+                <div className='animate-rise rounded-2xl border border-border p-4 bg-card'>
                     <div className='flex items-center justify-between'>
-                        <span className='text-sm font-medium'>
-                            Add {CATEGORY_LABEL[dayType(day.category)]} exercise
+                        <span className='text-sm font-semibold'>
+                            Add an exercise
                         </span>
                         <button
                             onClick={() => setShowAdd(false)}
@@ -2505,131 +2562,44 @@ export default function DayEditor({
                             Done
                         </button>
                     </div>
-                    <p className='mt-1 text-xs text-text-muted'>
-                        Added exercises go to the bottom — use ↑/↓ on each to
-                        reorder.
-                    </p>
-                    <input
-                        placeholder='Search…'
-                        value={query}
-                        onChange={e => setQuery(e.target.value)}
-                        className='mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-text-muted'
-                    />
-                    <div className='mt-2'>
-                        <EquipmentFilter
-                            selected={addEquip}
-                            onChange={setAddEquip}
+                    <div className='mt-3 flex flex-col gap-2'>
+                        <SearchInput
+                            value={query}
+                            onChange={setQuery}
+                            placeholder='Search exercises'
                         />
+                        <div>
+                            <EquipmentFilter
+                                selected={addEquip}
+                                onChange={setAddEquip}
+                            />
+                        </div>
                     </div>
-                    <div className='mt-2 max-h-96 overflow-y-auto'>
-                        {acceptedGroups.map(g => (
-                            <details
-                                key={g.category}
-                                open={query.length > 0 || addEquip.length > 0}
-                                className='mb-1.5 rounded-lg border border-border'>
-                                <summary className='flex cursor-pointer list-none items-center justify-between px-2.5 py-2 text-sm font-medium'>
-                                    {CATEGORY_LABEL[g.category]}
-                                    <span className='text-xs font-normal text-text-muted'>
-                                        {g.items.length} ▾
-                                    </span>
-                                </summary>
-                                <ul className='border-t border-border p-1'>
-                                    <GroupedExerciseList
-                                        items={g.items}
-                                        open={
-                                            query.length > 0 ||
-                                            addEquip.length > 0
-                                        }
-                                        renderItem={(c, label) => (
-                                            <li key={c.id}>
-                                                <button
-                                                    onClick={() => tryAdd(c)}
-                                                    className='flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-2'>
-                                                    <span>
-                                                        {label ?? c.name}
-                                                    </span>
-                                                    <span className='text-xs text-text-muted'>
-                                                        {muscleList(
-                                                            c.primary_muscles,
-                                                        )}
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        )}
-                                    />
-                                </ul>
-                            </details>
-                        ))}
-                        {acceptedGroups.length === 0 && (
-                            <p className='px-2 py-3 text-sm text-text-muted'>
-                                No {CATEGORY_LABEL[dayType(day.category)]}{" "}
-                                matches.
-                            </p>
-                        )}
-
-                        {offCategoryGroups.length > 0 && (
-                            <>
-                                <p className='px-1 pb-1 pt-3 text-[11px] uppercase text-text-muted'>
-                                    Other categories
-                                </p>
-                                {offCategoryGroups.map(g => (
-                                    <details
-                                        key={g.category}
-                                        open={
-                                            query.length > 0 ||
-                                            addEquip.length > 0
-                                        }
-                                        className='mb-1.5 rounded-lg border border-border'>
-                                        <summary className='flex cursor-pointer list-none items-center justify-between px-2.5 py-2 text-sm font-medium text-text-muted'>
-                                            {CATEGORY_LABEL[g.category]}
-                                            <span className='text-xs font-normal'>
-                                                {g.items.length} ▾
-                                            </span>
-                                        </summary>
-                                        <ul className='border-t border-border p-1'>
-                                            <GroupedExerciseList
-                                                items={g.items}
-                                                open={
-                                                    query.length > 0 ||
-                                                    addEquip.length > 0
-                                                }
-                                                renderItem={(c, label) => (
-                                                    <li key={c.id}>
-                                                        <button
-                                                            onClick={() =>
-                                                                tryAdd(c)
-                                                            }
-                                                            className='flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm text-text-muted hover:bg-surface-2'>
-                                                            <span>
-                                                                {label ??
-                                                                    c.name}
-                                                            </span>
-                                                            <span className='text-xs'>
-                                                                {muscleList(
-                                                                    c.primary_muscles,
-                                                                )}
-                                                            </span>
-                                                        </button>
-                                                    </li>
-                                                )}
-                                            />
-                                        </ul>
-                                    </details>
-                                ))}
-                            </>
-                        )}
+                    <div className='mt-2'>
+                        <ExercisePickerList
+                            items={matches}
+                            fits={c =>
+                                dayAcceptsExercise(day.category, c.category)
+                            }
+                            fitsLabel={`For ${CATEGORY_LABEL[dayType(day.category)]}`}
+                            narrowing={query.length > 0 || addEquip.length > 0}
+                            onPick={tryAdd}
+                        />
                     </div>
                 </div>
             ) : (
                 <button
                     onClick={() => setShowAdd(true)}
-                    className='rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface'>
-                    + Add exercise
+                    className='flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-3 py-3.5 text-sm font-medium text-text-muted hover:border-primary hover:text-text'>
+                    <span className='grid h-6 w-6 place-items-center rounded-full bg-primary text-base leading-none text-primary-fg'>
+                        +
+                    </span>
+                    Add exercise
                 </button>
             )}
 
             {showSavingPill && (
-                <span className='fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-border bg-surface-2 px-5 py-2 text-sm font-medium text-text-muted shadow-lg'>
+                <span className='fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-border bg-surface-2 px-5 py-2 text-sm font-medium text-text-muted shadow-lg'>
                     Saving…
                 </span>
             )}

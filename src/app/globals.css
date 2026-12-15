@@ -3,34 +3,224 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- design tokens ------------------------------------------------------- */
+/* Just Lift colour schemes. Each one is a whole palette, light and dark: a
+   tinted page background, white-ish (or lifted) cards, surfaces and borders in
+   the same hue family, and one bright primary for buttons and progress.
+   `--accent` is that colour's readable text shade. The scheme lives on
+   <html data-palette>, set before paint by the script in the root layout;
+   Volt is the default. Light/dark comes from the .dark class (next-themes). */
 :root {
-    --bg: #ffffff;
-    --surface: #f4f4f5;
-    --surface-2: #e9e9ec;
-    --border: #d4d4d8;
-    --text: #18181b;
-    --text-muted: #71717a;
-    --primary: #18181b;
-    --primary-fg: #fafafa;
-    --accent: #4f46e5;
+    --bg: #f3f5ef;
+    --card: #ffffff;
+    --surface: #eaeee4;
+    --surface-2: #dde3d4;
+    --border: #d9dfcf;
+    --text: #121610;
+    --text-muted: #5d6655;
+    --primary: #a3e635;
+    --primary-fg: #0c0f06;
+    --accent: #4d7c0f;
+    --glow: rgb(163 230 53 / 0.28);
     color-scheme: light;
 }
-
 .dark {
+    --bg: #0a0c09;
+    --card: #121510;
+    --surface: #181c15;
+    --surface-2: #22281d;
+    --border: #252b20;
+    --text: #f2f6ee;
+    --text-muted: #98a28e;
+    --primary: #a3e635;
+    --primary-fg: #0c0f06;
+    --accent: #bef264;
+    --glow: rgb(163 230 53 / 0.14);
+    color-scheme: dark;
+}
+
+/* Ocean */
+[data-palette="ocean"] {
+    --bg: #eff4f9;
+    --card: #ffffff;
+    --surface: #e6eef6;
+    --surface-2: #d8e3ef;
+    --border: #d3dfeb;
+    --text: #0b1726;
+    --text-muted: #52647a;
+    --primary: #38bdf8;
+    --primary-fg: #04121c;
+    --accent: #0369a1;
+    --glow: rgb(56 189 248 / 0.26);
+    color-scheme: light;
+}
+[data-palette="ocean"].dark {
+    --bg: #06101b;
+    --card: #0c1726;
+    --surface: #111d2f;
+    --surface-2: #19293f;
+    --border: #1b2b41;
+    --text: #edf4fb;
+    --text-muted: #8b9fb8;
+    --primary: #38bdf8;
+    --primary-fg: #04121c;
+    --accent: #7dd3fc;
+    --glow: rgb(56 189 248 / 0.16);
+    color-scheme: dark;
+}
+
+/* Ember */
+[data-palette="ember"] {
+    --bg: #f9f4ee;
+    --card: #ffffff;
+    --surface: #f2eae1;
+    --surface-2: #e8dccf;
+    --border: #e4d6c8;
+    --text: #1d130b;
+    --text-muted: #746457;
+    --primary: #fb923c;
+    --primary-fg: #1c0d02;
+    --accent: #c2410c;
+    --glow: rgb(251 146 60 / 0.26);
+    color-scheme: light;
+}
+[data-palette="ember"].dark {
+    --bg: #110b07;
+    --card: #19110c;
+    --surface: #201610;
+    --surface-2: #2c1f17;
+    --border: #2f2219;
+    --text: #faf2ea;
+    --text-muted: #ad9a8b;
+    --primary: #fb923c;
+    --primary-fg: #1c0d02;
+    --accent: #fdba74;
+    --glow: rgb(251 146 60 / 0.15);
+    color-scheme: dark;
+}
+
+/* Grape */
+[data-palette="grape"] {
+    --bg: #f5f3fb;
+    --card: #ffffff;
+    --surface: #ede9f8;
+    --surface-2: #e1daf2;
+    --border: #ddd5ee;
+    --text: #150f24;
+    --text-muted: #675e7e;
+    --primary: #a78bfa;
+    --primary-fg: #0f0820;
+    --accent: #6d28d9;
+    --glow: rgb(167 139 250 / 0.28);
+    color-scheme: light;
+}
+[data-palette="grape"].dark {
+    --bg: #0c0915;
+    --card: #140f20;
+    --surface: #1a1428;
+    --surface-2: #251d38;
+    --border: #281f3b;
+    --text: #f3effc;
+    --text-muted: #a195bb;
+    --primary: #a78bfa;
+    --primary-fg: #0f0820;
+    --accent: #c4b5fd;
+    --glow: rgb(167 139 250 / 0.18);
+    color-scheme: dark;
+}
+
+/* Forest */
+[data-palette="forest"] {
+    --bg: #f1f6f2;
+    --card: #ffffff;
+    --surface: #e7f0ea;
+    --surface-2: #d9e6dd;
+    --border: #d3e1d7;
+    --text: #0c1a12;
+    --text-muted: #566e61;
+    --primary: #34d399;
+    --primary-fg: #03140c;
+    --accent: #047857;
+    --glow: rgb(52 211 153 / 0.26);
+    color-scheme: light;
+}
+[data-palette="forest"].dark {
+    --bg: #07100b;
+    --card: #0d1912;
+    --surface: #122018;
+    --surface-2: #1a2c21;
+    --border: #1d3024;
+    --text: #edf8f1;
+    --text-muted: #8daa99;
+    --primary: #34d399;
+    --primary-fg: #03140c;
+    --accent: #6ee7b7;
+    --glow: rgb(52 211 153 / 0.15);
+    color-scheme: dark;
+}
+
+/* Rose */
+[data-palette="rose"] {
+    --bg: #faf3f4;
+    --card: #ffffff;
+    --surface: #f5eaec;
+    --surface-2: #ecdbdf;
+    --border: #e9d6db;
+    --text: #210c12;
+    --text-muted: #7a5d65;
+    --primary: #fb7185;
+    --primary-fg: #1f050a;
+    --accent: #be123c;
+    --glow: rgb(251 113 133 / 0.26);
+    color-scheme: light;
+}
+[data-palette="rose"].dark {
+    --bg: #13090c;
+    --card: #1c0f14;
+    --surface: #23141a;
+    --surface-2: #311d25;
+    --border: #331f27;
+    --text: #fcf0f2;
+    --text-muted: #b3959d;
+    --primary: #fb7185;
+    --primary-fg: #1f050a;
+    --accent: #fda4af;
+    --glow: rgb(251 113 133 / 0.16);
+    color-scheme: dark;
+}
+
+/* Mono */
+[data-palette="mono"] {
+    --bg: #f4f4f5;
+    --card: #ffffff;
+    --surface: #ececee;
+    --surface-2: #e0e0e3;
+    --border: #dcdce0;
+    --text: #111113;
+    --text-muted: #63636c;
+    --primary: #18181b;
+    --primary-fg: #fafafa;
+    --accent: #18181b;
+    --glow: rgb(24 24 27 / 0.08);
+    color-scheme: light;
+}
+[data-palette="mono"].dark {
     --bg: #09090b;
+    --card: #121214;
     --surface: #18181b;
-    --surface-2: #27272a;
-    --border: #27272a;
-    --text: #fafafa;
-    --text-muted: #a1a1aa;
+    --surface-2: #232327;
+    --border: #26262a;
+    --text: #f5f5f6;
+    --text-muted: #9b9ba4;
     --primary: #fafafa;
-    --primary-fg: #09090b;
-    --accent: #818cf8;
+    --primary-fg: #0a0a0c;
+    --accent: #fafafa;
+    --glow: rgb(250 250 250 / 0.07);
     color-scheme: dark;
 }
 
 @theme inline {
     --color-bg: var(--bg);
+    --color-card: var(--card);
     --color-surface: var(--surface);
     --color-surface-2: var(--surface-2);
     --color-border: var(--border);
@@ -39,8 +229,28 @@
     --color-primary: var(--primary);
     --color-primary-fg: var(--primary-fg);
     --color-accent: var(--accent);
+    --color-glow: var(--glow);
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
+}
+
+/* softer, rounder shapes everywhere without touching every class name */
+@theme {
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.375rem;
+}
+
+h1,
+h2 {
+    letter-spacing: -0.02em;
+}
+
+/* numbers line up in set grids and stats */
+input,
+.tabular {
+    font-variant-numeric: tabular-nums;
 }
 
 html {
@@ -52,7 +262,10 @@ html {
 }
 
 body {
-    background: var(--bg);
+    background:
+        radial-gradient(120% 420px at 50% -160px, var(--glow), transparent 70%),
+        var(--bg);
+    background-attachment: fixed;
     color: var(--text);
 }
 
@@ -72,4 +285,138 @@ textarea {
 }
 .no-scrollbar::-webkit-scrollbar {
     display: none;
+}
+
+/* ---- motion ---------------------------------------------------------------- */
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes pop {
+    0% {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+@keyframes drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes confetti {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+        opacity: 0;
+    }
+}
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+@utility animate-rise {
+    animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* opacity only: a transform would trap the page's fixed bars while it runs */
+@utility animate-fade {
+    animation: fade 0.25s ease-out both;
+}
+@utility animate-pop {
+    animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility animate-drop-in {
+    animation: drop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility animate-float {
+    animation: float 3.2s ease-in-out infinite;
+}
+/* children rise in one after another */
+@utility stagger {
+    & > * {
+        animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    & > *:nth-child(2) {
+        animation-delay: 40ms;
+    }
+    & > *:nth-child(3) {
+        animation-delay: 80ms;
+    }
+    & > *:nth-child(4) {
+        animation-delay: 120ms;
+    }
+    & > *:nth-child(5) {
+        animation-delay: 160ms;
+    }
+    & > *:nth-child(n + 6) {
+        animation-delay: 200ms;
+    }
+}
+
+/* every button gives a little under the thumb */
+button,
+a,
+summary {
+    transition:
+        scale 0.12s ease,
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+button:not(:disabled):active,
+summary:active {
+    scale: 0.97;
+}
+
+/* a <details> without the browser's triangle */
+summary::-webkit-details-marker {
+    display: none;
+}
+details[open] > summary .chev {
+    rotate: 180deg;
+}
+.chev {
+    display: inline-block;
+    transition: rotate 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

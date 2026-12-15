@@ -109,3 +109,19 @@ export function formatRangeNumeric(startS: string, endS: string): string {
     const b = parseISODate(endS);
     return `${a.getMonth() + 1}/${a.getDate()} – ${b.getMonth() + 1}/${b.getDate()}`;
 }
+
+/** "Thursday" */
+export function formatWeekday(s: string): string {
+    return parseISODate(s).toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+/** "December 14", with the year only when it isn't this year's */
+export function formatMonthDay(s: string): string {
+    const d = parseISODate(s);
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        ...(sameYear ? {} : { year: 'numeric' }),
+    });
+}

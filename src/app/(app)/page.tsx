@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarArt } from "@/components/illustrations";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/lib/date";
 import { getUserToday } from "@/lib/user-today";
 import {
+    CATEGORY_BORDER,
     CATEGORY_LABEL,
     CATEGORY_STYLE,
     PROGRAM_STYLE,
@@ -58,6 +60,10 @@ export default async function CalendarPage({
 
     const prevWeek = addDays(weekStart, -7);
     const nextWeek = addDays(weekStart, 7);
+    const sessionCount = dates.reduce(
+        (n, d) => n + (byDate.get(d)?.length ?? 0),
+        0,
+    );
 
     return (
         <div className='flex flex-col gap-4'>
@@ -65,49 +71,81 @@ export default async function CalendarPage({
                 userId={user.id}
                 todayISO={todayISO}
             />
-            <div className='flex items-center justify-between'>
-                <h1 className='text-lg font-semibold'>
-                    {formatRange(dates[0], dates[6])}
-                </h1>
+            <div className='flex items-end justify-between gap-3'>
+                <div>
+                    <p className='text-xs font-medium uppercase tracking-wide text-text-muted'>
+                        {dates.includes(todayISO) ? "This week" : "Week of"}
+                    </p>
+                    <h1 className='text-2xl font-bold'>
+                        {formatRange(dates[0], dates[6])}
+                    </h1>
+                    {sessionCount > 0 && (
+                        <p className='mt-0.5 text-xs text-text-muted'>
+                            {sessionCount}{" "}
+                            {sessionCount === 1 ? "session" : "sessions"}{" "}
+                            planned
+                        </p>
+                    )}
+                </div>
                 <div className='flex items-center gap-1 text-sm'>
                     <Link
                         href={`/?week=${prevWeek}`}
-                        className='rounded-md px-2 py-1 hover:bg-surface'
+                        className='grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-surface'
                         aria-label='Previous week'>
                         <ChevronLeftIcon />
                     </Link>
-                    <Link
-                        href='/'
-                        className='rounded-md px-2 py-1 text-text-muted hover:bg-surface'>
-                        Today
-                    </Link>
+                    {!dates.includes(todayISO) && (
+                        <Link
+                            href='/'
+                            className='rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface'>
+                            Today
+                        </Link>
+                    )}
                     <Link
                         href={`/?week=${nextWeek}`}
-                        className='rounded-md px-2 py-1 hover:bg-surface'
+                        className='grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-surface'
                         aria-label='Next week'>
                         <ChevronLeftIcon className='h-4 w-4 rotate-180' />
                     </Link>
                 </div>
             </div>
 
-            <ul className='flex flex-col gap-2'>
+            {sessionCount === 0 && (
+                <div className='flex animate-rise items-center gap-4 rounded-2xl bg-surface/70 px-4 py-3'>
+                    <CalendarArt className='h-14 w-16 shrink-0 text-text' />
+                    <p className='text-sm text-text-muted'>
+                        <span className='block font-semibold text-text'>
+                            Nothing planned yet
+                        </span>
+                        Pick a day below to plan a session, or start a program.
+                    </p>
+                </div>
+            )}
+
+            <ul className='stagger flex flex-col gap-2'>
                 {dates.map(date => {
                     const dayList = byDate.get(date) ?? [];
                     const isToday = date === todayISO;
                     return (
                         <li
                             key={date}
-                            className={`rounded-xl border p-3 ${
+                            className={`rounded-2xl border bg-card p-3 shadow-sm shadow-black/[0.03] ${
                                 isToday
-                                    ? "border-text-muted bg-surface/60"
+                                    ? "border-primary/60 ring-1 ring-primary/30"
                                     : "border-border"
                             }`}>
-                            <div className='flex gap-2'>
-                                <div className='w-10 shrink-0 pt-1 text-center'>
-                                    <div className='text-[11px] uppercase text-text-muted'>
+                            <div className='flex gap-3'>
+                                <div className='w-11 shrink-0 text-center'>
+                                    <div
+                                        className={`text-[10px] font-semibold uppercase tracking-wide ${isToday ? "text-accent" : "text-text-muted"}`}>
                                         {dowShort(date)}
                                     </div>
-                                    <div className='text-lg font-semibold leading-none'>
+                                    <div
+                                        className={`mx-auto mt-0.5 grid h-9 w-9 place-items-center rounded-full text-lg font-bold leading-none ${
+                                            isToday
+                                                ? "bg-primary text-primary-fg"
+                                                : ""
+                                        }`}>
                                         {dayOfMonth(date)}
                                     </div>
                                 </div>
@@ -124,7 +162,15 @@ export default async function CalendarPage({
                                             <Link
                                                 key={d.id}
                                                 href={`/day/${d.id}`}
-                                                className='flex items-center justify-between rounded-lg bg-surface-2/60 px-3 py-2 hover:bg-surface-2'>
+                                                className={`flex items-center justify-between gap-2 rounded-xl border-l-4 bg-surface px-3 py-2.5 hover:bg-surface-2 ${
+                                                    isProgramDay
+                                                        ? "border-primary"
+                                                        : CATEGORY_BORDER[
+                                                              dayType(
+                                                                  d.category,
+                                                              )
+                                                          ]
+                                                }`}>
                                                 <span className='flex items-center gap-2'>
                                                     <span
                                                         className={`rounded-md border px-2 py-0.5 text-xs ${

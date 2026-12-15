@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NavBar } from "@/components/nav-bar";
 import { AppTour } from "@/components/app-tour";
 import { SubmitFeedback } from "@/components/submit-feedback";
+import { Wordmark } from "@/components/wordmark";
 
 export default async function AppLayout({
     children,
@@ -26,23 +27,28 @@ export default async function AppLayout({
 
     return (
         <div className='mx-auto flex min-h-dvh w-full max-w-2xl flex-col'>
-            <header className='sticky top-0 z-10 flex items-center justify-between border-b border-border bg-bg/80 px-4 py-3 backdrop-blur'>
+            <header className='sticky top-0 z-10 flex items-center justify-between bg-bg/80 px-4 py-3 backdrop-blur-xl'>
                 <Link
                     href='/'
-                    className='font-semibold'>
-                    Gym<span className='text-text-muted'>Planner</span>
+                    className='text-lg'>
+                    <Wordmark />
                 </Link>
-                <div className='flex items-center gap-3'>
-                    <SubmitFeedback defaultEmail={user.email ?? ""} />
+                <div className='flex items-center gap-2'>
+                    <SubmitFeedback
+                        defaultEmail={user.email ?? ""}
+                        className='rounded-full px-3 py-1.5 text-xs text-text-muted hover:bg-surface hover:text-text'
+                    />
                     <Link
                         href='/account'
-                        className='rounded-md px-2 py-1 text-xs text-text-muted hover:text-text'>
-                        {profile?.display_name || "Account"}
+                        title={profile?.display_name || "Account"}
+                        aria-label='Account'
+                        className='grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-sm font-semibold uppercase hover:ring-2 hover:ring-primary'>
+                        {(profile?.display_name || user.email || "?").trim()[0]}
                     </Link>
                 </div>
             </header>
 
-            <main className='flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5'>
+            <main className='flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3'>
                 {children}
             </main>
 

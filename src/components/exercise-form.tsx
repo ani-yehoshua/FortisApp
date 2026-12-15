@@ -202,9 +202,7 @@ export function ExerciseForm({
                     checked={weighted}
                     onChange={e => setWeighted(e.target.checked)}
                 />
-                Weighted (uncheck for bodyweight-only moves — push-ups, hanging
-                leg raise, etc.; a member can still add weight for their own
-                version)
+                Weighted (uncheck for bodyweight only)
             </label>
 
             <div className='flex flex-col gap-1 text-xs text-text-muted'>

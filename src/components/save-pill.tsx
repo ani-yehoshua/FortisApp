@@ -40,7 +40,7 @@ export function SavePillHost() {
     return (
         <span
             role='status'
-            className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border px-5 py-2 text-sm font-medium shadow-lg ${
+            className={`fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border px-5 py-2 text-sm font-medium shadow-lg ${
                 state === "error"
                     ? "border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300"
                     : "border-border bg-surface-2 text-text-muted"

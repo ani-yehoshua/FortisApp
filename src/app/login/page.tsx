@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Wordmark } from "@/components/wordmark";
+import { BarbellArt } from "@/components/illustrations";
 
 const RESEND_COOLDOWN = 30;
 
@@ -107,12 +109,13 @@ function LoginForm() {
 
     return (
         <div className='mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-10 px-6 py-8'>
-            <div className='flex flex-col items-center text-center'>
-                <h1 className='text-4xl font-bold leading-none text-accent'>
-                    Gym<span className='text-text'>Planner</span>
+            <div className='flex animate-rise flex-col items-center text-center'>
+                <BarbellArt className='mb-6 w-56 text-text' />
+                <h1 className='text-5xl leading-none'>
+                    <Wordmark />
                 </h1>
                 <p className='mt-3 text-xs uppercase tracking-[0.08em] text-text-muted'>
-                    Plan your training, log every set
+                    Plan it. Log it. Lift.
                 </p>
             </div>
 
@@ -172,7 +175,7 @@ function LoginForm() {
                             type='button'
                             onClick={() => sendCode()}
                             disabled={cooldown > 0 || busy}
-                            className='w-full rounded-xl border border-border px-3 py-3 text-sm text-text-muted disabled:opacity-50 enabled:hover:text-text'>
+                            className='w-full rounded-xl border border-border px-3 py-3 text-sm text-text-muted disabled:opacity-50 enabled:hover:text-text bg-card'>
                             {cooldown > 0
                                 ? `Resend code in ${cooldown}s`
                                 : "Resend code"}

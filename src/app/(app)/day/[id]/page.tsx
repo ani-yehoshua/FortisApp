@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatLong } from "@/lib/date";
+import { formatMonthDay, formatWeekday } from "@/lib/date";
 import { PROGRAM_STYLE } from "@/lib/labels";
 import { parseSetReps } from "@/lib/programs";
 import { isCompound, recommendedReps, type Goal } from "@/lib/targets";
@@ -293,8 +293,7 @@ export default async function DayPage({
                 p.exercises.default_distance ??
                 null,
             logMode: (p.log_mode ?? pref?.default_log_mode ?? "time") as
-                | "time"
-                | "distance",
+                "time" | "distance",
         };
     }
 
@@ -310,6 +309,57 @@ export default async function DayPage({
     );
     const todayISO = await getUserToday();
 
+    // the session card's heading, drawn inside DayEditor next to its ring
+    const hero = (
+        <>
+            <p className='text-xs font-medium uppercase tracking-wide text-text-muted'>
+                {day.date === todayISO ? "Today" : formatWeekday(day.date)}
+            </p>
+            <h1 className='text-2xl font-bold leading-tight'>
+                {formatMonthDay(day.date)}
+            </h1>
+            {/* a day loaded from a program: its name and place in the program,
+                and a way out for the member following it */}
+            {day.programs && day.program_day_number ? (
+                <div className='mt-3 flex flex-col items-start gap-1.5'>
+                    <span
+                        title={`${day.programs.name} Program`}
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${PROGRAM_STYLE}`}>
+                        {day.programs.name}
+                    </span>
+                    <span className='text-sm font-semibold'>
+                        Day {day.program_day_number}
+                        {day.label && (
+                            <span className='font-normal text-text-muted'>
+                                {" "}
+                                · {day.label}
+                            </span>
+                        )}
+                    </span>
+                    {followingThisProgram && (
+                        <StopProgramButton redirectTo='/' />
+                    )}
+                </div>
+            ) : (
+                day.label &&
+                !day.category && (
+                    <p className='mt-1 text-sm font-medium'>{day.label}</p>
+                )
+            )}
+            {day.party_id && (
+                <p className='mt-2 text-xs text-text-muted'>
+                    With{" "}
+                    <Link
+                        href={`/parties/${day.party_id}`}
+                        className='font-medium text-text underline-offset-2 hover:underline'>
+                        {day.parties?.name ?? "party"}
+                    </Link>{" "}
+                    · your sets log to you
+                </p>
+            )}
+        </>
+    );
+
     return (
         <div className='flex flex-col gap-4'>
             <div className='flex items-center justify-between'>
@@ -321,49 +371,6 @@ export default async function DayPage({
                 </Link>
                 {canDeleteDay && <DeleteDayButton dayId={day.id} />}
             </div>
-            <div>
-                <h1 className='text-lg font-semibold'>
-                    {formatLong(day.date)}
-                </h1>
-                {/* a day loaded from a program: its name, where it falls in the
-            program, and a way out for the member following it */}
-                {day.programs && day.program_day_number ? (
-                    <div className='mt-1.5 flex flex-wrap items-center justify-between gap-2'>
-                        {/* same pill + "Day # - name" as on the Calendar */}
-                        <p className='flex items-center gap-2 text-sm'>
-                            <span
-                                title={`${day.programs.name} Program`}
-                                className={`rounded-md border px-2 py-0.5 text-xs ${PROGRAM_STYLE}`}>
-                                Program
-                            </span>
-                            <span className='text-text-muted'>
-                                Day {day.program_day_number}
-                                {day.label && ` - ${day.label}`}
-                            </span>
-                        </p>
-                        {followingThisProgram && (
-                            <StopProgramButton redirectTo='/' />
-                        )}
-                    </div>
-                ) : (
-                    day.label &&
-                    !day.category && (
-                        <p className='text-sm font-medium'>{day.label}</p>
-                    )
-                )}
-                {day.party_id && (
-                    <p className='text-sm text-text-muted'>
-                        Shared with{" "}
-                        <Link
-                            href={`/parties/${day.party_id}`}
-                            className='underline'>
-                            {day.parties?.name ?? "party"}
-                        </Link>
-                        {" · "}your sets log to your own profile
-                    </p>
-                )}
-            </div>
-
             {day.party_id && (
                 <RealtimeRefresh
                     channel={`proposals:${day.id}`}
@@ -422,6 +429,7 @@ export default async function DayPage({
                 }))}
                 lastByExercise={prevByExercise}
                 proposals={proposals}
+                hero={hero}
                 // every other member's targets on this party day, for when
                 // you log for them
                 memberTargets={Object.fromEntries(

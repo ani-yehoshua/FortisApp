@@ -62,7 +62,7 @@ export default async function AdminSplitsPage() {
 
             <form
                 action={createSplitTemplate}
-                className='flex items-end gap-2 rounded-xl border border-border p-3'>
+                className='flex items-end gap-2 rounded-xl border border-border p-3 bg-card'>
                 <label className='flex flex-1 flex-col gap-1 text-xs text-text-muted'>
                     New preset
                     <input
@@ -92,7 +92,7 @@ export default async function AdminSplitsPage() {
                 return (
                     <details
                         key={t.id}
-                        className='rounded-xl border border-border'>
+                        className='rounded-xl border border-border bg-card'>
                         <summary className='cursor-pointer list-none px-3 py-2 text-sm font-semibold'>
                             {t.name}
                             <span className='ml-2 text-xs font-normal text-text-muted'>
