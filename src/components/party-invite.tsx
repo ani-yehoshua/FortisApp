@@ -28,7 +28,7 @@ export function PartyInvite({
     async function share() {
         const url = joinUrl();
         const data = {
-            title: `Join ${partyName} on Just Lift`,
+            title: `Join ${partyName} on tndn`,
             text: `Join my training party "${partyName}" — code ${code}`,
             url,
         };

@@ -57,10 +57,10 @@ export async function POST(req: Request) {
             body: JSON.stringify({
                 from:
                     process.env.RESEND_FROM ??
-                    'Just Lift <onboarding@resend.dev>',
+                    'tndn <onboarding@resend.dev>',
                 to,
                 reply_to: email,
-                subject: 'Just Lift feedback',
+                subject: 'tndn feedback',
                 text: `From: ${email}${user ? ` (user ${user.id})` : ''}\n\n${message}`,
                 ...(attachments.length ? { attachments } : {}),
             }),

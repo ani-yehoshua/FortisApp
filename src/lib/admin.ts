@@ -39,7 +39,7 @@ export async function notifyExerciseRequest(input: {
             body: JSON.stringify({
                 from:
                     process.env.RESEND_FROM ??
-                    'Just Lift <onboarding@resend.dev>',
+                    'tndn <onboarding@resend.dev>',
                 to,
                 subject: `Exercise request: ${input.name}`,
                 text: [

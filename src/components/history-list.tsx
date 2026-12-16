@@ -75,7 +75,7 @@ function exportDays(days: HistoryDay[], format: "csv" | "json") {
     if (format === "json") {
         downloadText(
             JSON.stringify(sorted, null, 2),
-            `justlift-history-${range}.json`,
+            `tndn-history-${range}.json`,
             "application/json",
         );
         return;
@@ -111,7 +111,7 @@ function exportDays(days: HistoryDay[], format: "csv" | "json") {
     }
     downloadText(
         rows.map(r => r.map(csvCell).join(",")).join("\n"),
-        `justlift-history-${range}.csv`,
+        `tndn-history-${range}.csv`,
         "text/csv",
     );
 }

@@ -1,6 +1,6 @@
-# Just Lift
+# tndn
 
-**Just Lift** is a training planner and workout log. Plan your week on a
+**tndn** is a training planner and workout log. Plan your week on a
 calendar, pick exercises for each day, log every set, and track your lifts and
 bodyweight over time — solo, or in a shared party with training partners.
 
