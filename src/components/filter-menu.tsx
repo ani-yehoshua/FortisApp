@@ -41,7 +41,7 @@ export function FilterMenu({
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${
                     selected.length
                         ? "border-primary bg-primary/15 font-medium text-text"
-                        : "border-border bg-card text-text-muted hover:text-text"
+                        : "border-primary/50 bg-primary/5 text-accent hover:bg-primary/15"
                 }`}>
                 <svg
                     viewBox='0 0 16 16'

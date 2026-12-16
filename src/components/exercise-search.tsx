@@ -93,7 +93,7 @@ export function ExerciseSearch({
         `flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
             on
                 ? "border-primary bg-primary font-medium text-primary-fg"
-                : "border-border text-text-muted hover:text-text"
+                : "border-primary/50 bg-primary/5 text-accent hover:bg-primary/15"
         }`;
 
     return (

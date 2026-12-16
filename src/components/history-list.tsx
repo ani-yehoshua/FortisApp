@@ -357,7 +357,7 @@ export function HistoryList({
                         />
                     )}
                     <details className='group relative ml-auto'>
-                        <summary className='flex w-fit cursor-pointer list-none items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-text-muted hover:text-text'>
+                        <summary className='flex w-fit cursor-pointer list-none items-center gap-1 rounded-full border px-3 py-1.5 text-xs border-primary/50 bg-primary/5 text-accent hover:bg-primary/15'>
                             Export
                             <span className='transition-transform group-open:rotate-180'>
                                 ▾
@@ -469,7 +469,7 @@ export function HistoryList({
                             className={`shrink-0 rounded-full border px-3 py-1 text-xs ${
                                 g.year === shownYear?.year
                                     ? "border-primary bg-primary font-medium text-primary-fg"
-                                    : "border-border text-text-muted hover:text-text"
+                                    : "border-primary/50 bg-primary/5 text-accent hover:bg-primary/15"
                             }`}>
                             {g.year}
                         </button>
