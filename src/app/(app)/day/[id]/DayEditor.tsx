@@ -427,14 +427,25 @@ export default function DayEditor({
     // day, with at least one exercise, that isn't fully logged yet.
     const itemRefs = useRef(new Map<string, HTMLLIElement>());
 
+    /** whether the card shows a weight box: weighted exercises, or a
+     *  bodyweight one with a weight target or "+ Track weight" turned on */
+    function showsWeight(ex: DayEx) {
+        return (
+            ex.exercise.weighted || !!ex.targetWeight || !!weightOverride[ex.id]
+        );
+    }
+    /** every target set filled in: distance, or reps (and weight too when
+     *  there's a weight box — a bodyweight set is done on reps alone) */
     function exerciseDone(ex: DayEx) {
+        const mode = modeFor(ex);
+        const needWeight = mode !== "distance" && showsWeight(ex);
         for (let s = 1; s <= ex.targetSets; s++) {
             const c = values.get(`${ex.id}:${s}`);
             if (!c) return false;
-            const mode = modeFor(ex);
             if (mode === "distance") {
                 if (c.distance === "") return false;
-            } else if (c.weight === "" || c.reps === "") return false;
+            } else if (c.reps === "" || (needWeight && c.weight === ""))
+                return false;
         }
         return true;
     }
@@ -816,7 +827,19 @@ export default function DayEditor({
                 userId === actingFor ? myStats(ex) : otherStats(ex.id, userId);
             if (modeFor(ex) === "time") timedVolume += s.volume;
             else volume += s.volume;
-            if (s.volume > 0) exercisesLogged++;
+            // a bodyweight set has no volume but still counts as logged
+            const logged =
+                userId === actingFor
+                    ? Array.from({ length: rowsFor(ex) }, (_, i) =>
+                          values.get(`${ex.id}:${i + 1}`),
+                      ).some(c => !!c && (c.reps !== "" || c.distance !== ""))
+                    : logs.some(
+                          l =>
+                              l.planned_day_exercise_id === ex.id &&
+                              l.user_id === userId &&
+                              (l.reps != null || l.distance != null),
+                      );
+            if (logged) exercisesLogged++;
         }
         return { volume, timedVolume, exercisesLogged };
     }
@@ -1287,10 +1310,7 @@ export default function DayEditor({
                         const mode = modeFor(ex);
                         const dual =
                             ex.exercise.measurement === "time_or_distance";
-                        const showWeight =
-                            ex.exercise.weighted ||
-                            !!ex.targetWeight ||
-                            weightOverride[ex.id];
+                        const showWeight = showsWeight(ex);
                         // from a program: sets and reps are shown as plain text
                         // instead of controls, so nothing looks editable
                         const locked = ex.fromProgram;
