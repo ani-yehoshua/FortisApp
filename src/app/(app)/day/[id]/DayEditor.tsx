@@ -736,6 +736,20 @@ export default function DayEditor({
         setTarget(ex.id, { sets: next });
     }
 
+    /** Bring a just-opened note box into view and put the cursor in it.
+     *  Waits a beat: the box unhides on the next render, and the menu that
+     *  opened it hands focus back to its button as it closes. */
+    function focusNote(pdeId: string) {
+        window.setTimeout(() => {
+            const box = document.querySelector<HTMLTextAreaElement>(
+                `textarea[data-note-for="${pdeId}"]`,
+            );
+            if (!box) return;
+            box.focus({ preventScroll: true });
+            box.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 60);
+    }
+
     function nextOpenSet(ex: DayEx) {
         const total = rowsFor(ex);
         for (let s = 1; s <= total; s++) {
@@ -1576,6 +1590,7 @@ export default function DayEditor({
                                                                 ...p,
                                                                 [ex.id]: true,
                                                             }));
+                                                            focusNote(ex.id);
                                                             return;
                                                         }
                                                         if (
@@ -2494,7 +2509,7 @@ export default function DayEditor({
                                     someone else) */}
                                 <textarea
                                     hidden={!showNote}
-                                    autoFocus={!!noteOpen[ex.id]}
+                                    data-note-for={ex.id}
                                     // re-mounts when the saved note changes (e.g. deleted)
                                     key={`note-${ex.id}:${myNote(ex.id)}`}
                                     defaultValue={myNote(ex.id)}
