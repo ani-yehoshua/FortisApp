@@ -19,5 +19,24 @@ export type PaletteId = (typeof PALETTES)[number]['id'];
 
 export const PALETTE_KEY = 'justlift:palette';
 
-/** Runs in <head> before first paint, so a saved scheme never flashes Volt. */
-export const PALETTE_SCRIPT = `try{var p=localStorage.getItem("${PALETTE_KEY}");if(p)document.documentElement.dataset.palette=p}catch(e){}`;
+/** Second colours for section labels and muscle names, picked on top of any
+ *  scheme; `swatch` is for the picker. With none picked, each scheme uses its
+ *  own pairing. The colours live in globals.css under [data-accent]. */
+export const ACCENTS = [
+    { id: 'violet', label: 'Violet', swatch: '#8b5cf6' },
+    { id: 'coral', label: 'Coral', swatch: '#fb7185' },
+    { id: 'sky', label: 'Sky', swatch: '#38bdf8' },
+    { id: 'teal', label: 'Teal', swatch: '#14b8a6' },
+    { id: 'blue', label: 'Blue', swatch: '#3b82f6' },
+    { id: 'amber', label: 'Amber', swatch: '#f59e0b' },
+    { id: 'orange', label: 'Orange', swatch: '#f97316' },
+    { id: 'pink', label: 'Pink', swatch: '#ec4899' },
+] as const;
+
+export type AccentId = (typeof ACCENTS)[number]['id'];
+
+export const ACCENT_KEY = 'justlift:accent';
+
+/** Runs in <head> before first paint, so a saved scheme or accent never
+ *  flashes the default. */
+export const PALETTE_SCRIPT = `try{var d=document.documentElement,p=localStorage.getItem("${PALETTE_KEY}"),a=localStorage.getItem("${ACCENT_KEY}");if(p)d.dataset.palette=p;if(a)d.dataset.accent=a}catch(e){}`;
