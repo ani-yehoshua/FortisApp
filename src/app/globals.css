@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- design tokens ------------------------------------------------------- */
-/* tndn colour schemes. Each one is a whole palette, light and dark: a
+/* Fortis colour schemes. Each one is a whole palette, light and dark: a
    tinted page background, white-ish (or lifted) cards, surfaces and borders in
    the same hue family, and one bright primary for buttons and progress.
    `--accent` is that colour's readable text shade, and `--scheme-secondary` a

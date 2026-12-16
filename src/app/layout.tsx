@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-    title: "tndn",
+    title: "Fortis",
     description: "Plan your training, log every set, lift with your crew.",
 };
 

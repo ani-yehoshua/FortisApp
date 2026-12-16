@@ -112,7 +112,7 @@ function LoginForm() {
                 {/* the כוח mark, big, over the name */}
                 <LogoMark className='mb-4 block text-[7rem]' />
                 <h1 className='text-5xl font-extrabold leading-none tracking-[-0.04em]'>
-                    tndn
+                    Fortis
                 </h1>
                 <p className='mt-3 text-xs uppercase tracking-[0.08em] text-text-muted'>
                     Plan it. Log it. Lift.

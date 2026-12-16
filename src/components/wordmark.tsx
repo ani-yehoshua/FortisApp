@@ -11,17 +11,17 @@ export function LogoMark({ className = "" }: { className?: string }) {
     );
 }
 
-/** The tndn logo: the כוח mark beside the name. */
+/** The Fortis logo: the כוח mark beside the name. */
 export function Wordmark({ className = "" }: { className?: string }) {
     return (
         <span
             className={`inline-flex items-baseline gap-[0.3em] ${className}`}
-            aria-label='tndn'>
+            aria-label='Fortis'>
             <LogoMark />
             <span
                 aria-hidden
                 className='font-extrabold tracking-[-0.04em]'>
-                tndn
+                Fortis
             </span>
         </span>
     );
