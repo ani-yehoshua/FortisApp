@@ -241,23 +241,35 @@ export default async function DayPage({
      *  default -> goal recommendation (last resort, only when nothing was ever
      *  set for this exercise). Weight is purely personal: my day edit -> my
      *  saved default -> nothing. */
+    /** the set count a program fixes for this exercise (0 if it's not from a
+     *  program) */
+    function programLockedSets(p: PdeRow, userId: string = user!.id) {
+        if (!p.from_program) return 0;
+        const pref = prefByExercise.get(`${userId}:${p.exercises.id}`);
+        return (
+            parseSetReps(p.program_set_reps).length ||
+            p.target_sets ||
+            pref?.default_sets ||
+            p.exercises.default_sets ||
+            2
+        );
+    }
+
     function effectiveTarget(p: PdeRow, userId: string = user!.id) {
         const t = targetByPde.get(`${userId}:${p.id}`);
         const pref = prefByExercise.get(`${userId}:${p.exercises.id}`);
         const [recMin, recMax] = recommendedReps(goal, isCompound(p.exercises));
         // a program's exercise carries the program's own sets and reps, which
         // beat the member's saved exercise defaults (those are for exercises
-        // they add themselves); per-set ranges also fix the set count
+        // they add themselves); per-set ranges also fix the set count. That
+        // count is a floor: a member can add sets of their own on top of it
+        // (their own target_sets), never go below it.
         const fromProgram = p.from_program;
-        const programSets = parseSetReps(p.program_set_reps).length;
+        const lockedSets = programLockedSets(p, userId);
         return {
+            lockedSets,
             sets: fromProgram
-                ? programSets ||
-                  (t?.target_sets ??
-                      p.target_sets ??
-                      pref?.default_sets ??
-                      p.exercises.default_sets ??
-                      2)
+                ? Math.max(lockedSets, t?.target_sets ?? 0)
                 : (t?.target_sets ??
                   pref?.default_sets ??
                   p.target_sets ??
@@ -397,6 +409,7 @@ export default async function DayPage({
                             return {
                                 id: p.id,
                                 targetSets: e.sets,
+                                lockedSets: e.lockedSets,
                                 targetRepMin: e.repMin,
                                 targetRepMax: e.repMax,
                                 targetWeight: e.weight,

@@ -105,6 +105,9 @@ type CatalogItem = {
 type DayEx = {
     id: string;
     targetSets: number;
+    /** sets a program fixes (0 if not from a program): extra sets of your own
+     *  can go on top, never below */
+    lockedSets: number;
     targetRepMin: number | null;
     targetRepMax: number | null;
     targetWeight: number | null;
@@ -708,6 +711,18 @@ export default function DayEditor({
             distance: null,
             drops: dropsOf(c),
         });
+    }
+
+    /** One more set (or one fewer extra), never below what a program fixes.
+     *  Same path as the Sets stepper: on a party day it's offered to the
+     *  others to accept or decline. */
+    function changeOwnSets(ex: DayEx, delta: 1 | -1) {
+        const next = Math.max(
+            Math.max(1, ex.lockedSets),
+            Math.min(20, ex.targetSets + delta),
+        );
+        if (next === ex.targetSets) return;
+        setTarget(ex.id, { sets: next });
     }
 
     function nextOpenSet(ex: DayEx) {
@@ -1726,8 +1741,17 @@ export default function DayEditor({
                                                 Sets
                                             </span>
                                             <span className='text-sm font-semibold'>
-                                                {ex.targetSets}
+                                                {ex.lockedSets || ex.targetSets}
                                             </span>
+                                            {ex.targetSets > ex.lockedSets &&
+                                                ex.lockedSets > 0 && (
+                                                    <span className='text-text-muted'>
+                                                        +{" "}
+                                                        {ex.targetSets -
+                                                            ex.lockedSets}{" "}
+                                                        extra
+                                                    </span>
+                                                )}
                                         </div>
                                     ) : (
                                         <div className='flex items-center gap-1.5'>
@@ -2385,6 +2409,33 @@ export default function DayEditor({
                                             </Fragment>
                                         );
                                     })}
+                                    {/* one more set (a 1RM work-up, a
+                                        back-off set…); offered to the party like the stepper */}
+                                    <div className='flex items-center gap-2 pt-1'>
+                                        <button
+                                            type='button'
+                                            disabled={ex.targetSets >= 20}
+                                            onClick={() => changeOwnSets(ex, 1)}
+                                            className='flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-text-muted hover:border-primary hover:text-text disabled:opacity-40'>
+                                            <span aria-hidden>＋</span>
+                                            Add set
+                                        </button>
+                                        {ex.targetSets >
+                                            Math.max(1, ex.lockedSets) &&
+                                            // the last box is empty: nothing
+                                            // logged would vanish with it
+                                            maxLoggedSet(ex.id) <
+                                                ex.targetSets && (
+                                                <button
+                                                    type='button'
+                                                    onClick={() =>
+                                                        changeOwnSets(ex, -1)
+                                                    }
+                                                    className='rounded-full px-2 py-1 text-xs text-text-muted hover:text-text'>
+                                                    − Remove set
+                                                </button>
+                                            )}
+                                    </div>
                                 </div>
 
                                 <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted'>

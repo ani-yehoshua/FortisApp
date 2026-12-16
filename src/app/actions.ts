@@ -61,8 +61,7 @@ export async function saveOnboarding(formData: FormData) {
         String(formData.get('distance_unit')),
     );
     const experience = String(formData.get('experience') || '') as
-        | Enums<'experience_level'>
-        | '';
+        Enums<'experience_level'> | '';
     const primaryGoal = String(formData.get('primary_goal') || '');
     const focusMuscles = formData
         .getAll('focus_muscles')
@@ -141,8 +140,7 @@ export async function updateAccount(formData: FormData) {
         String(formData.get('distance_unit')),
     );
     const experience = String(formData.get('experience') || '') as
-        | Enums<'experience_level'>
-        | '';
+        Enums<'experience_level'> | '';
     const primaryGoal = String(formData.get('primary_goal') || '');
     const focusMuscles = formData
         .getAll('focus_muscles')
@@ -552,8 +550,7 @@ export async function createDay(formData: FormData) {
     const { supabase, user } = await requireUser();
     const date = String(formData.get('date'));
     const category = String(formData.get('category') || '') as
-        | Enums<'muscle_category'>
-        | '';
+        Enums<'muscle_category'> | '';
     if (!date) redirect('/');
 
     const { data: created } = await supabase
@@ -935,9 +932,10 @@ export async function updateDayExerciseTarget(input: {
             {
                 planned_day_exercise_id: input.pdeId,
                 user_id: who,
+                // up to 20: room for extra sets (a 1RM work-up) on top of a plan
                 target_sets:
                     input.sets !== undefined
-                        ? Math.max(1, Math.min(12, input.sets))
+                        ? Math.max(1, Math.min(20, input.sets))
                         : (existing?.target_sets ?? null),
                 target_rep_min:
                     input.repMin !== undefined
@@ -980,7 +978,7 @@ export async function updateDayExerciseTarget(input: {
             {
                 sets:
                     input.sets !== undefined
-                        ? Math.max(1, Math.min(12, input.sets))
+                        ? Math.max(1, Math.min(20, input.sets))
                         : prev.sets,
                 repMin: input.repMin !== undefined ? input.repMin : prev.repMin,
                 repMax: input.repMax !== undefined ? input.repMax : prev.repMax,
@@ -1584,8 +1582,7 @@ export async function createPartyDay(formData: FormData) {
     const partyId = String(formData.get('party_id'));
     const date = String(formData.get('date'));
     const category = String(formData.get('category') || '') as
-        | Enums<'muscle_category'>
-        | '';
+        Enums<'muscle_category'> | '';
     if (!partyId || !date) redirect('/parties');
 
     const { data: created } = await supabase
