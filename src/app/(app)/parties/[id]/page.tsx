@@ -155,7 +155,7 @@ export default async function PartyPage({
             )}
 
             <div>
-                <h2 className='mb-2 text-sm font-semibold text-text-muted'>
+                <h2 className='mb-2 text-sm font-semibold text-secondary'>
                     Members ({members?.length ?? 0})
                 </h2>
                 <ul className='flex flex-col gap-1'>
@@ -204,7 +204,7 @@ export default async function PartyPage({
 
             {(days ?? []).length > 0 && (
                 <div>
-                    <h2 className='mb-2 text-sm font-semibold text-text-muted'>
+                    <h2 className='mb-2 text-sm font-semibold text-secondary'>
                         Upcoming shared days
                     </h2>
                     {/* columns: date · type · program day · count, so each

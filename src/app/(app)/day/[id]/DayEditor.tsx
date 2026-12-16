@@ -944,9 +944,9 @@ export default function DayEditor({
     const myTotals = memberDayTotals(actingFor);
 
     const inputCls =
-        "w-full rounded-lg border border-transparent bg-surface px-2 py-2 text-center text-sm tabular-nums outline-none transition-colors focus:border-primary focus:bg-card";
+        "w-full rounded-lg border border-border bg-surface px-2 py-2 text-center text-sm tabular-nums outline-none transition-colors focus:border-primary focus:bg-card";
     const stepBtn =
-        "inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface text-sm leading-none hover:bg-surface-2 disabled:opacity-30";
+        "inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-sm leading-none hover:bg-surface-2 disabled:opacity-30";
 
     return (
         <div className='flex flex-col gap-3'>
@@ -1451,9 +1451,11 @@ export default function DayEditor({
                                             </span>
                                         </div>
                                         <div className='mt-0.5 truncate text-xs text-text-muted'>
-                                            {muscleList(
-                                                ex.exercise.primary_muscles,
-                                            )}
+                                            <span className='font-medium text-secondary'>
+                                                {muscleList(
+                                                    ex.exercise.primary_muscles,
+                                                )}
+                                            </span>
                                             {repRange && (
                                                 <>
                                                     {" · "}
@@ -1711,7 +1713,7 @@ export default function DayEditor({
                                 {last && last.sets.length > 0 && (
                                     <div className='mt-3 border-l-2 border-primary/60 pl-3 text-xs'>
                                         <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-                                            <span className='text-[10px] font-semibold uppercase tracking-wide text-text-muted'>
+                                            <span className='text-[10px] font-semibold uppercase tracking-wide text-secondary'>
                                                 Last · {formatShort(last.date)}
                                             </span>
                                             <span className='text-text'>

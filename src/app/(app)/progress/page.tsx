@@ -367,7 +367,7 @@ export default async function ProgressPage() {
                             return (
                                 <li key={b.date}>
                                     {newMonth && (
-                                        <div className='sticky top-0 bg-card/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted backdrop-blur'>
+                                        <div className='sticky top-0 bg-card/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-secondary backdrop-blur'>
                                             {
                                                 MONTH_NAMES[
                                                     Number(month.slice(5)) - 1

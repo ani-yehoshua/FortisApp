@@ -387,7 +387,7 @@ function RecordsView({
         <div className='flex flex-col gap-4'>
             {groups.map(({ cat, items }) => (
                 <div key={cat}>
-                    <div className='mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
+                    <div className='mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-secondary'>
                         <span
                             className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT[cat]}`}
                         />

@@ -6,7 +6,9 @@
 /* Just Lift colour schemes. Each one is a whole palette, light and dark: a
    tinted page background, white-ish (or lifted) cards, surfaces and borders in
    the same hue family, and one bright primary for buttons and progress.
-   `--accent` is that colour's readable text shade. The scheme lives on
+   `--accent` is that colour's readable text shade, and `--secondary` a second,
+   contrasting hue (readable as text) for section headings and labels. Card,
+   field and row edges are mixed from these below, so every scheme gets them. The scheme lives on
    <html data-palette>, set before paint by the script in the root layout;
    Volt is the default. Light/dark comes from the .dark class (next-themes). */
 :root {
@@ -21,6 +23,7 @@
     --primary-fg: #0c0f06;
     --accent: #4d7c0f;
     --glow: rgb(163 230 53 / 0.28);
+    --secondary: #6d28d9;
     color-scheme: light;
 }
 .dark {
@@ -35,6 +38,7 @@
     --primary-fg: #0c0f06;
     --accent: #bef264;
     --glow: rgb(163 230 53 / 0.14);
+    --secondary: #c4b5fd;
     color-scheme: dark;
 }
 
@@ -51,6 +55,7 @@
     --primary-fg: #04121c;
     --accent: #0369a1;
     --glow: rgb(56 189 248 / 0.26);
+    --secondary: #e11d48;
     color-scheme: light;
 }
 [data-palette="ocean"].dark {
@@ -65,6 +70,7 @@
     --primary-fg: #04121c;
     --accent: #7dd3fc;
     --glow: rgb(56 189 248 / 0.16);
+    --secondary: #fda4af;
     color-scheme: dark;
 }
 
@@ -81,6 +87,7 @@
     --primary-fg: #1c0d02;
     --accent: #c2410c;
     --glow: rgb(251 146 60 / 0.26);
+    --secondary: #0369a1;
     color-scheme: light;
 }
 [data-palette="ember"].dark {
@@ -95,6 +102,7 @@
     --primary-fg: #1c0d02;
     --accent: #fdba74;
     --glow: rgb(251 146 60 / 0.15);
+    --secondary: #7dd3fc;
     color-scheme: dark;
 }
 
@@ -111,6 +119,7 @@
     --primary-fg: #0f0820;
     --accent: #6d28d9;
     --glow: rgb(167 139 250 / 0.28);
+    --secondary: #b45309;
     color-scheme: light;
 }
 [data-palette="grape"].dark {
@@ -125,6 +134,7 @@
     --primary-fg: #0f0820;
     --accent: #c4b5fd;
     --glow: rgb(167 139 250 / 0.18);
+    --secondary: #fcd34d;
     color-scheme: dark;
 }
 
@@ -141,6 +151,7 @@
     --primary-fg: #03140c;
     --accent: #047857;
     --glow: rgb(52 211 153 / 0.26);
+    --secondary: #c2410c;
     color-scheme: light;
 }
 [data-palette="forest"].dark {
@@ -155,6 +166,7 @@
     --primary-fg: #03140c;
     --accent: #6ee7b7;
     --glow: rgb(52 211 153 / 0.15);
+    --secondary: #fdba74;
     color-scheme: dark;
 }
 
@@ -171,6 +183,7 @@
     --primary-fg: #1f050a;
     --accent: #be123c;
     --glow: rgb(251 113 133 / 0.26);
+    --secondary: #0f766e;
     color-scheme: light;
 }
 [data-palette="rose"].dark {
@@ -185,6 +198,7 @@
     --primary-fg: #1f050a;
     --accent: #fda4af;
     --glow: rgb(251 113 133 / 0.16);
+    --secondary: #5eead4;
     color-scheme: dark;
 }
 
@@ -201,6 +215,7 @@
     --primary-fg: #fafafa;
     --accent: #18181b;
     --glow: rgb(24 24 27 / 0.08);
+    --secondary: #1d4ed8;
     color-scheme: light;
 }
 [data-palette="mono"].dark {
@@ -215,11 +230,23 @@
     --primary-fg: #0a0a0c;
     --accent: #fafafa;
     --glow: rgb(250 250 250 / 0.07);
+    --secondary: #93c5fd;
     color-scheme: dark;
+}
+
+/* edges and tints, mixed from each scheme: cards framed in the scheme's hue,
+   form fields and buttons outlined more firmly than plain dividers */
+:root {
+    --card-border: color-mix(in oklab, var(--border), var(--accent) 22%);
+    --field-border: color-mix(in oklab, var(--border), var(--accent) 38%);
+    --control-border: color-mix(in oklab, var(--border), var(--accent) 30%);
+    --row-line: color-mix(in oklab, var(--border), var(--text) 6%);
+    --card-sheen: color-mix(in oklab, var(--primary) 7%, transparent);
 }
 
 @theme inline {
     --color-bg: var(--bg);
+    --color-secondary: var(--secondary);
     --color-card: var(--card);
     --color-surface: var(--surface);
     --color-surface-2: var(--surface-2);
@@ -232,6 +259,43 @@
     --color-glow: var(--glow);
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
+}
+
+@layer base {
+    /* `border-border` is var(--border), so these swap in a firmer edge
+       wherever that class sits on a card, a field or a surface-coloured
+       button, without touching every class name. (The mixes come from
+       :root, so redefining --border here can't loop.) */
+    .bg-card {
+        --border: var(--card-border);
+    }
+    .bg-surface,
+    .bg-surface-2 {
+        --border: var(--control-border);
+    }
+    input,
+    select,
+    textarea {
+        --border: var(--field-border);
+    }
+    /* big cards: a faint wash of the scheme's colour at the top */
+    .rounded-2xl.bg-card {
+        background-image: linear-gradient(
+            180deg,
+            var(--card-sheen),
+            transparent 7rem
+        );
+        box-shadow:
+            0 1px 2px rgb(0 0 0 / 0.04),
+            0 10px 24px -18px var(--glow);
+    }
+}
+
+/* a list whose rows are split by hairlines (exercise lists) */
+@utility rows {
+    & > li + li {
+        box-shadow: inset 0 1px 0 var(--row-line);
+    }
 }
 
 /* softer, rounder shapes everywhere without touching every class name */

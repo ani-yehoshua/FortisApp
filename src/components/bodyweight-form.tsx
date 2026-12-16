@@ -41,9 +41,9 @@ export function BodyweightForm({
                 name='date'
                 defaultValue={todayISO}
                 aria-label='Date'
-                className='min-w-0 flex-1 rounded-xl border border-transparent bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary focus:bg-card'
+                className='min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary focus:bg-card'
             />
-            <div className='flex items-center rounded-xl border border-transparent bg-surface focus-within:border-primary focus-within:bg-card'>
+            <div className='flex items-center rounded-xl border border-border bg-surface focus-within:border-primary focus-within:bg-card'>
                 <input
                     type='number'
                     step='0.1'

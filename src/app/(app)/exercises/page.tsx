@@ -443,11 +443,11 @@ export default async function ExercisesPage() {
                         data-exercise-group
                         data-group-id='favorites'
                         hidden>
-                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
+                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-secondary'>
                             <span className='text-rose-500'>♥</span>
                             Favorites
                         </h2>
-                        <ul className='stagger flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
+                        <ul className='rows stagger flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
                             <GroupedExerciseList
                                 items={favorites}
                                 renderItem={renderExercise}
@@ -460,7 +460,7 @@ export default async function ExercisesPage() {
                         key={c}
                         data-exercise-group
                         data-group-id={c}>
-                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted'>
+                        <h2 className='mb-1 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-secondary'>
                             <span
                                 className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[c]}`}
                             />
@@ -469,7 +469,7 @@ export default async function ExercisesPage() {
                                 {grouped.get(c)!.length}
                             </span>
                         </h2>
-                        <ul className='flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
+                        <ul className='rows flex flex-col gap-0.5 rounded-2xl border border-border bg-card p-1'>
                             <GroupedExerciseList
                                 items={grouped.get(c)!}
                                 renderItem={renderExercise}

@@ -111,7 +111,7 @@ export function ExercisePickerList<T extends Pickable>({
                         return (
                             <section key={sec.category}>
                                 {(sections.length > 1 || view === "all") && (
-                                    <h3 className='sticky top-0 z-[1] flex items-center gap-2 bg-bg/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted backdrop-blur'>
+                                    <h3 className='sticky top-0 z-[1] flex items-center gap-2 bg-bg/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-secondary backdrop-blur'>
                                         <span
                                             className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[sec.category]}`}
                                         />
@@ -121,7 +121,7 @@ export function ExercisePickerList<T extends Pickable>({
                                         </span>
                                     </h3>
                                 )}
-                                <ul className='flex flex-col gap-0.5 px-1.5 pb-1.5'>
+                                <ul className='rows flex flex-col gap-0.5 px-1.5 pb-1.5'>
                                     <GroupedExerciseList
                                         items={sec.items}
                                         open={narrowing}
