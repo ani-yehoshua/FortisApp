@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { LogoMark } from "@/components/wordmark";
+import { Wordmark } from "@/components/wordmark";
+import { BarbellArt } from "@/components/illustrations";
 
 const RESEND_COOLDOWN = 30;
 
@@ -109,10 +110,9 @@ function LoginForm() {
     return (
         <div className='mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-10 px-6 py-8'>
             <div className='flex animate-rise flex-col items-center text-center'>
-                {/* the כוח mark, big, over the name */}
-                <LogoMark className='mb-4 block text-[7rem]' />
-                <h1 className='text-5xl font-extrabold leading-none tracking-[-0.04em]'>
-                    Fortis
+                <BarbellArt className='mb-6 w-56 text-text' />
+                <h1 className='text-5xl leading-none'>
+                    <Wordmark />
                 </h1>
                 <p className='mt-3 text-xs uppercase tracking-[0.08em] text-text-muted'>
                     Plan it. Log it. Lift.
