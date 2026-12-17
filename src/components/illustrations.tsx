@@ -28,24 +28,7 @@ export function BarbellArt({ className = "" }: P) {
                     fill='currentColor'
                     opacity='0.85'
                 />
-                {/* left plates */}
-                <rect
-                    x='44'
-                    y='30'
-                    width='14'
-                    height='62'
-                    rx='4'
-                    fill='var(--primary)'
-                />
-                <rect
-                    x='60'
-                    y='38'
-                    width='10'
-                    height='46'
-                    rx='3'
-                    fill='var(--primary)'
-                    opacity='0.7'
-                />
+                {/* left: collar stop, big plate, small plate, clip (heaviest innermost) */}
                 <rect
                     x='72'
                     y='52'
@@ -54,9 +37,8 @@ export function BarbellArt({ className = "" }: P) {
                     rx='2'
                     fill='currentColor'
                 />
-                {/* right plates */}
                 <rect
-                    x='182'
+                    x='58'
                     y='30'
                     width='14'
                     height='62'
@@ -64,14 +46,25 @@ export function BarbellArt({ className = "" }: P) {
                     fill='var(--primary)'
                 />
                 <rect
-                    x='170'
+                    x='46'
                     y='38'
                     width='10'
                     height='46'
                     rx='3'
-                    fill='var(--primary)'
-                    opacity='0.7'
+                    style={{
+                        fill: "color-mix(in srgb, var(--primary) 70%, var(--card))",
+                    }}
                 />
+                <rect
+                    x='40'
+                    y='54'
+                    width='4'
+                    height='14'
+                    rx='1.5'
+                    fill='currentColor'
+                    opacity='0.85'
+                />
+                {/* right: the mirror image */}
                 <rect
                     x='162'
                     y='52'
@@ -79,6 +72,33 @@ export function BarbellArt({ className = "" }: P) {
                     height='18'
                     rx='2'
                     fill='currentColor'
+                />
+                <rect
+                    x='168'
+                    y='30'
+                    width='14'
+                    height='62'
+                    rx='4'
+                    fill='var(--primary)'
+                />
+                <rect
+                    x='184'
+                    y='38'
+                    width='10'
+                    height='46'
+                    rx='3'
+                    style={{
+                        fill: "color-mix(in srgb, var(--primary) 70%, var(--card))",
+                    }}
+                />
+                <rect
+                    x='196'
+                    y='54'
+                    width='4'
+                    height='14'
+                    rx='1.5'
+                    fill='currentColor'
+                    opacity='0.85'
                 />
             </g>
             {/* sparkles */}
