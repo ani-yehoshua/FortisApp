@@ -115,7 +115,7 @@ function LoginForm() {
                     <Wordmark />
                 </h1>
                 <p className='mt-3 text-xs uppercase tracking-[0.08em] text-text-muted'>
-                    Plan it. Log it. Lift.
+                    Plan it. Lift it. Log it.
                 </p>
             </div>
 

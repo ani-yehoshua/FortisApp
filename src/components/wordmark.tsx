@@ -1,8 +1,8 @@
-/** The Fortis wordmark: tight, heavy type. */
+/** The Fortis wordmark: Roman capitals in Cinzel. */
 export function Wordmark({ className = "" }: { className?: string }) {
     return (
         <span
-            className={`font-extrabold tracking-[-0.04em] ${className}`}
+            className={`font-brand font-bold tracking-[0.02em] ${className}`}
             aria-label='Fortis'>
             Fortis
         </span>
