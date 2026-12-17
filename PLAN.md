@@ -1,4 +1,4 @@
-# GymPlannerApp — Plan
+# Fortis — Plan
 
 ## Vision
 A gym **planner** where people don't have to research what to train and when. Users get
