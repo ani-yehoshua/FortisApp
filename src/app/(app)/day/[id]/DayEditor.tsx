@@ -2446,33 +2446,42 @@ export default function DayEditor({
                                             </Fragment>
                                         );
                                     })}
-                                    {/* one more set (a 1RM work-up, a
-                                        back-off set…); offered to the party like the stepper */}
-                                    <div className='flex items-center gap-2 pt-1'>
-                                        <button
-                                            type='button'
-                                            disabled={ex.targetSets >= 20}
-                                            onClick={() => changeOwnSets(ex, 1)}
-                                            className='flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-text-muted hover:border-primary hover:text-text disabled:opacity-40'>
-                                            <span aria-hidden>＋</span>
-                                            Add set
-                                        </button>
-                                        {ex.targetSets >
-                                            Math.max(1, ex.lockedSets) &&
-                                            // the last box is empty: nothing
-                                            // logged would vanish with it
-                                            maxLoggedSet(ex.id) <
-                                                ex.targetSets && (
-                                                <button
-                                                    type='button'
-                                                    onClick={() =>
-                                                        changeOwnSets(ex, -1)
-                                                    }
-                                                    className='rounded-full px-2 py-1 text-xs text-text-muted hover:text-text'>
-                                                    − Remove set
-                                                </button>
-                                            )}
-                                    </div>
+                                    {/* program exercises only: one more set (a 1RM
+                                        work-up, a back-off set…) on top of what the
+                                        program says, offered to the party like the
+                                        stepper. Everything else uses the Sets stepper. */}
+                                    {locked && (
+                                        <div className='flex items-center gap-2 pt-1'>
+                                            <button
+                                                type='button'
+                                                disabled={ex.targetSets >= 20}
+                                                onClick={() =>
+                                                    changeOwnSets(ex, 1)
+                                                }
+                                                className='flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-text-muted hover:border-primary hover:text-text disabled:opacity-40'>
+                                                <span aria-hidden>＋</span>
+                                                Add set
+                                            </button>
+                                            {ex.targetSets >
+                                                Math.max(1, ex.lockedSets) &&
+                                                // the last box is empty: nothing
+                                                // logged would vanish with it
+                                                maxLoggedSet(ex.id) <
+                                                    ex.targetSets && (
+                                                    <button
+                                                        type='button'
+                                                        onClick={() =>
+                                                            changeOwnSets(
+                                                                ex,
+                                                                -1,
+                                                            )
+                                                        }
+                                                        className='rounded-full px-2 py-1 text-xs text-text-muted hover:text-text'>
+                                                        − Remove set
+                                                    </button>
+                                                )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted'>
