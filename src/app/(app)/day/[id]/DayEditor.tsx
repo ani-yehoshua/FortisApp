@@ -1071,7 +1071,7 @@ export default function DayEditor({
 
             <div
                 ref={stickyBlockRef}
-                className='sticky top-14 z-10 bg-bg pb-1 shadow-sm'>
+                className='sticky top-14 z-10 bg-bg pb-1 pt-2 shadow-sm'>
                 {/* folded: one bar for the whole block */}
                 {compact && (
                     <button
