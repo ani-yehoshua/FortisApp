@@ -1457,7 +1457,7 @@ export default function DayEditor({
                                         }
                                         aria-expanded={isOpen}
                                         className='min-w-0 flex-1 text-left'>
-                                        <div className='flex items-center gap-1.5 font-semibold leading-snug'>
+                                        <div className='flex items-center gap-1.5 font-heading text-[1.0625rem] font-semibold leading-snug'>
                                             {ex.exercise.name}
                                             <span
                                                 className={`chev text-[10px] font-normal text-text-muted ${isOpen ? "rotate-180" : ""}`}>

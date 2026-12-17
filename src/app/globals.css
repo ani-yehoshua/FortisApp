@@ -309,12 +309,18 @@
     --color-primary-fg: var(--primary-fg);
     --color-accent: var(--accent);
     --color-glow: var(--glow);
-    --font-sans: var(--font-geist-sans);
+    --font-sans: var(--font-work-sans);
+    --font-heading: var(--font-spectral);
     --font-mono: var(--font-geist-mono);
     --font-brand: var(--font-cinzel);
 }
 
 @layer base {
+    /* page and section titles in Spectral; the small uppercase labels stay
+       in the body sans */
+    :where(h1, h2, h3):not(.uppercase) {
+        font-family: var(--font-heading);
+    }
     /* `border-border` is var(--border), so these swap in a firmer edge
        wherever that class sits on a card, a field or a surface-coloured
        button, without touching every class name. (The mixes come from

@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Geist, Geist_Mono } from "next/font/google";
+import { Cinzel, Geist_Mono, Spectral, Work_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { NoShakeUndo } from "@/components/no-shake-undo";
 import { PALETTE_SCRIPT } from "@/lib/palette";
 
-const geistSans = Geist({
-    variable: "--font-geist-sans",
+// body text
+const workSans = Work_Sans({
+    variable: "--font-work-sans",
     subsets: ["latin"],
+});
+
+// headings: a sharp serif that sits well under the Cinzel name
+const spectral = Spectral({
+    variable: "--font-spectral",
+    subsets: ["latin"],
+    weight: ["600", "700"],
 });
 
 // Roman capitals for the Fortis name
@@ -40,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <html
             lang='en'
             suppressHydrationWarning
-            className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} h-full antialiased`}>
+            className={`${workSans.variable} ${spectral.variable} ${geistMono.variable} ${cinzel.variable} h-full antialiased`}>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
             </head>
