@@ -31,6 +31,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+    // full URLs for the share image and other absolute links
+    metadataBase: new URL("https://www.thefortisapp.com"),
     title: "Fortis",
     description: "Plan your training, log every set, lift with your crew.",
 };

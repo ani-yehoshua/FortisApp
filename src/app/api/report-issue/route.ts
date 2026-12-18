@@ -57,7 +57,7 @@ export async function POST(req: Request) {
             body: JSON.stringify({
                 from:
                     process.env.RESEND_FROM ??
-                    'Fortis <onboarding@resend.dev>',
+                    'Fortis <noreply@thefortisapp.com>',
                 to,
                 reply_to: email,
                 subject: 'Fortis feedback',

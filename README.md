@@ -4,7 +4,7 @@
 calendar, pick exercises for each day, log every set, and track your lifts and
 bodyweight over time — solo, or in a shared party with training partners.
 
-🔗 **[gym-planner-xi.vercel.app](https://gym-planner-xi.vercel.app)**
+🔗 **[thefortisapp.com](https://www.thefortisapp.com)**
 
 ## Features
 

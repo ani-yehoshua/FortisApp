@@ -39,7 +39,7 @@ export async function notifyExerciseRequest(input: {
             body: JSON.stringify({
                 from:
                     process.env.RESEND_FROM ??
-                    'Fortis <onboarding@resend.dev>',
+                    'Fortis <noreply@thefortisapp.com>',
                 to,
                 subject: `Exercise request: ${input.name}`,
                 text: [
