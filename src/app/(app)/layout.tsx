@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NavBar } from "@/components/nav-bar";
 import { AppTour } from "@/components/app-tour";
 import { SubmitFeedback } from "@/components/submit-feedback";
-import { Wordmark } from "@/components/wordmark";
+import { LogoMark, Wordmark } from "@/components/wordmark";
 
 export default async function AppLayout({
     children,
@@ -30,7 +30,8 @@ export default async function AppLayout({
             <header className='sticky top-0 z-10 flex items-center justify-between bg-bg/80 px-4 py-3 backdrop-blur-xl'>
                 <Link
                     href='/'
-                    className='text-2xl leading-8'>
+                    className='flex items-center gap-2 text-2xl leading-8'>
+                    <LogoMark className='h-8 w-auto' />
                     <Wordmark />
                 </Link>
                 <div className='flex items-center gap-2'>
